@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Platonic and Archimedean Solids</title>
+  <script type="importmap">
+  {"imports":{
+    "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js",
+    "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400&family=Google+Sans+Code:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles/demo-ui.css" />
+  <style>
+    html, body { display: flex; align-items: center; justify-content: center; overflow: hidden; background: #000; }
+    #canvas { display: block; width: 1920px; height: 1080px; cursor: grab; }
+    #canvas:active { cursor: grabbing; }
+    .ctrl-bar { pointer-events: none; }
+    .ctrl-bar button, .ctrl-bar select { pointer-events: auto; }
+    .hint {
+      position: absolute; right: 32px; bottom: 32px;
+      font-family: var(--font-ui); font-size: var(--sz-sm); color: rgba(255,255,255,0.30);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas-wrap">
+    <canvas id="canvas" width="1920" height="1080"></canvas>
+    <div id="overlay">
+      <div class="shape-label">
+        <span class="shape-label-name" id="lbl-name">Plate — 18 solids</span>
+        <span class="shape-label-fn" id="lbl-info"></span>
+      </div>
+      <span class="hint">drag to orbit · scroll to zoom · click a solid to select</span>
+    </div>
+    <div id="ctrl-bar" class="ctrl-bar">
+      <div class="ctrl-bar-r1">
+        <select id="shape-select" class="bar-select" aria-label="Shape"></select>
+        <button id="dl-btn" class="bar-btn active">Download OBJ</button>
+        <div class="ctrl-bar-spacer"></div>
+        <button id="play-btn" class="play-btn" aria-label="Play"></button>
+      </div>
+      <div class="ctrl-bar-r2">
+        <span class="fps-inline" id="fps-meter">-- fps</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    if (new URLSearchParams(location.search).has('embedded')) {
+      const canvas = document.getElementById('canvas');
+      const wrap   = canvas.closest('.canvas-wrap');
+      canvas.width  = 960; canvas.height  = 540;
+      canvas.style.width  = '960px'; canvas.style.height = '540px';
+      wrap.style.width    = '960px'; wrap.style.height   = '540px';
+    }
+  </script>
+  <script type="module" src="./main.js"></script>
+  <script>
+(function(){var el=document.getElementById('fps-meter'),f=0,l=performance.now();function t(n){f++;if(n-l>=1000){el.textContent=f+' fps';f=0;l=n;}requestAnimationFrame(t);}requestAnimationFrame(t);})();
+  </script>
+</body>
+</html>

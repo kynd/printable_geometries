@@ -1,0 +1,10 @@
+{
+  "name": "printable-geometries",
+  "private": true,
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "npx --yes serve -l 4321 .",
+    "check": "node tools/check.mjs"
+  }
+}

@@ -1,7 +1,9 @@
 # Printable geometries
 
 3D shapes rendered in the browser and downloadable as OBJ for 3D printing.
-Plain static site — no build step. A companion to [Geom](https://github.com/kynd/geom).
+Plain static site — no build step.
+
+Live site: https://kynd.github.io/printable_geometries/
 
 ## Demos
 
@@ -18,7 +20,7 @@ index.html                 page
 demos/<name>/              self-contained demo (index.html + main.js), embedded via iframe
 js/polyhedra.js            vertex sets, convex-hull faces, orientation for printing
 js/printable.js            hole carving, plate layout, OBJ export
-styles/                    page.css, demo-ui.css (from Geom)
+styles/                    page.css (page layout), demo-ui.css (demo controls)
 tools/check.mjs            mesh validation (manifold, face counts, wall thickness)
 ```
 
@@ -33,4 +35,4 @@ Any static server works (e.g. `python3 -m http.server`). Opening `index.html` fr
 
 ## Deploy
 
-Pushing to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml` (set Pages source to "GitHub Actions").
+Pushing to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml`.

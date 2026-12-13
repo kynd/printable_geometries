@@ -1,4 +1,4 @@
-/* Printable geometries — page styles (subset of the Geom layout) */
+/* Printable geometries — page styles */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {

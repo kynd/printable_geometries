@@ -108,3 +108,72 @@ export function cairoTiles(pent, cells) {
 
 // The 16-tile patch: four clusters at 0, L, R, L+R
 export const cairoPatch = (pent) => cairoTiles(pent, [[0, 0], [1, 0], [0, 1], [1, 1]]);
+
+// ── Sloped top ─────────────────────────────────────────────────────────
+// Ease with zero slope at both ends; k sets the steepness (k = 1 is linear).
+export const ease = (u, k) => {
+  if (u <= 0) return 0; if (u >= 1) return 1;
+  const a = Math.pow(u, k), b = Math.pow(1 - u, k);
+  return a / (a + b);
+};
+
+export const SLOPE_DEFAULTS = {
+  thickness: 7,     // height at the corners
+  edgeRise: 2,      // extra height at each edge midpoint
+  centerRise: 5,    // extra height at the centre
+  edgeCurve: 2.5,   // steepness of the edge profile
+  centerCurve: 2.5, // steepness of the rise from the edges to the centre
+  edgeSteps: 24,    // samples per edge
+  rings: 24,        // rings from edge to centre
+};
+
+// Height above the corners at a point on an edge (t = 0..1 along the edge).
+// Depends only on the distance from the nearer corner, so the two tiles that
+// share an edge give it exactly the same profile.
+const edgeHeight = (t, o) => o.edgeRise * ease(1 - Math.abs(2 * t - 1), o.edgeCurve);
+
+// Closed solid: flat bottom on z = 0, vertical sides, curved top.
+export function buildSloped(pent, opts = {}) {
+  const o = { ...SLOPE_DEFAULTS, ...opts };
+  const P = pent.points, N = o.edgeSteps, M = o.rings;
+  const C = P.reduce((s, p) => [s[0] + p[0] / 5, s[1] + p[1] / 5], [0, 0]);
+
+  // Boundary samples (corners shared) with their edge heights
+  const bnd = [];
+  for (let e = 0; e < 5; e++) {
+    const a = P[e], b = P[(e + 1) % 5];
+    for (let s = 0; s < N; s++) {
+      const t = s / N;
+      bnd.push({ p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], h: edgeHeight(t, o) });
+    }
+  }
+  const B = bnd.length;
+  const positions = [], triangles = [];
+  // Top: ring j = 0 is the boundary, ring M is the centre (one vertex)
+  const top = (i, j) => (j === M ? B * M : j * B + (i % B));
+  for (let j = 0; j < M; j++) {
+    const s = 1 - j / M;                       // 1 at the edge, → 0 at the centre
+    const w = ease(1 - s, o.centerCurve);      // 0 at the edge, 1 at the centre
+    for (const { p, h } of bnd) {
+      positions.push([C[0] + (p[0] - C[0]) * s, C[1] + (p[1] - C[1]) * s,
+        o.thickness + h * (1 - w) + o.centerRise * w]);
+    }
+  }
+  positions.push([C[0], C[1], o.thickness + o.centerRise]);
+  for (let j = 0; j < M; j++) for (let i = 0; i < B; i++) {
+    if (j === M - 1) triangles.push([top(i, j), top(i + 1, j), top(i, M)]);
+    else triangles.push([top(i, j), top(i + 1, j), top(i + 1, j + 1)], [top(i, j), top(i + 1, j + 1), top(i, j + 1)]);
+  }
+  // Bottom ring and centre
+  const bot0 = positions.length;
+  for (const { p } of bnd) positions.push([p[0], p[1], 0]);
+  const botC = positions.length; positions.push([C[0], C[1], 0]);
+  for (let i = 0; i < B; i++) {
+    const j = (i + 1) % B;
+    triangles.push([botC, bot0 + j, bot0 + i]);                 // bottom, facing −z
+    triangles.push([bot0 + i, bot0 + j, top(j, 0)], [bot0 + i, top(j, 0), top(i, 0)]); // side wall
+  }
+  const id = `${pent.variant === 'equilateral' ? 'base-shape-equilateral' : 'base-shape'}-sloped`;
+  const topTriangles = B * (2 * M - 1); // triangles[0 .. topTriangles) are the curved top
+  return { id, name: id, positions, triangles, topTriangles, options: o, height: Math.max(...positions.map(p => p[2])) };
+}

@@ -3,7 +3,7 @@
 // Usage: node tools/check.mjs
 import { SOLIDS } from '../js/polyhedra.js';
 import { buildPrintable, meshStats } from '../js/printable.js';
-import { buildBase } from '../js/landscape.js';
+import { buildBase, buildSloped, cairoPentagon } from '../js/landscape.js';
 
 const v = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -78,4 +78,15 @@ for (const [variant, angles, eq25] of [['base', [120, 90, 120, 120, 90], 4], ['e
   if (!ok) fail = true;
 }
 
+// Sloped tops: closed mesh at default, flat and extreme settings; flat equals the plain block
+for (const variant of ['base', 'equilateral']) {
+  const pent = cairoPentagon({ variant });
+  for (const o of [{}, { edgeRise: 0, centerRise: 0 }, { thickness: 3, edgeRise: 10, centerRise: 0, edgeCurve: 6, centerCurve: 1 }]) {
+    const m = buildSloped(pent, o), st = meshStats(m);
+    const flatOk = o.edgeRise === 0 ? Math.abs(st.volume - meshStats(buildBase({ variant })).volume) < 1e-6 : true;
+    const ok = st.badEdges === 0 && st.volume > 0 && Math.min(...m.positions.map(p => p[2])) === 0 && flatOk;
+    if (!ok) { fail = true; console.log(`Sloped ${variant} ${JSON.stringify(o)}: FAIL`); }
+  }
+  console.log(`Sloped ${variant}: ok`);
+}
 if (fail) { console.error('Some solids failed checks'); process.exit(1); }

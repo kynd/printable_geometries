@@ -7,7 +7,8 @@ const NAV = [
   { section: 'Landscape Blocks' },
   { label: 'Base Shape', href: 'landscape-blocks/base-shape/', slug: 'landscape-blocks/base-shape',
     subLinks: [{ label: 'Pentagon base', href: '#pentagon-base' }, { label: 'Tiling', href: '#tiling' },
-      { label: 'Equilateral base', href: '#equilateral-base' }, { label: 'Equilateral tiling', href: '#equilateral-tiling' }] },
+      { label: 'Equilateral base', href: '#equilateral-base' }, { label: 'Equilateral tiling', href: '#equilateral-tiling' },
+      { label: 'Sloped top', href: '#sloped-top' }] },
 ];
 
 const root = document.body.dataset.root || '';

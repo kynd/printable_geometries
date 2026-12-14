@@ -122,6 +122,11 @@
           same profile, so neighbouring tiles meet without a step.
         </p>
         <p>
+          The surface is one smooth height field, with no folds: the rise towards the centre follows a softened distance
+          from the edges, and each edge's profile fades inward in proportion to how close that edge is. Both meet every
+          edge with zero slope, so where two tiles touch, the surface carries on smoothly from one to the next.
+        </p>
+        <p>
           The sliders set the corner height, how far the edge midpoints and the centre rise above it,
           and how steep each curve is: 1 is a straight ramp, and higher values give a flatter start and finish
           with a steeper middle. Each block downloads as its own OBJ with the current settings.

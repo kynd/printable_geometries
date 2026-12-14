@@ -123,14 +123,53 @@ export const SLOPE_DEFAULTS = {
   centerRise: 5,    // extra height at the centre
   edgeCurve: 2.5,   // steepness of the edge profile
   centerCurve: 2.5, // steepness of the rise from the edges to the centre
-  edgeSteps: 24,    // samples per edge
-  rings: 24,        // rings from edge to centre
+  edgeSteps: 32,    // samples per edge
+  rings: 32,        // rings from edge to centre
 };
 
 // Height above the corners at a point on an edge (t = 0..1 along the edge).
 // Depends only on the distance from the nearer corner, so the two tiles that
 // share an edge give it exactly the same profile.
 const edgeHeight = (t, o) => o.edgeRise * ease(1 - Math.abs(2 * t - 1), o.edgeCurve);
+
+// Smooth height field over the pentagon (no creases):
+//  · d_i = distance to edge i; a soft minimum of the d_i, normalised to 0..1,
+//    measures "how far inside" a point is without the fold a plain minimum has.
+//  · Each edge's profile is carried inward with weight ∝ d_i^−Q, so it is exact
+//    on its own edge and fades smoothly away from it.
+//  · Both terms have zero slope across every edge, so neighbouring tiles meet
+//    at the same height and the same (flat) slope.
+const SOFTMIN_K = 4, BLEND_Q = 4;
+export function slopeField(pent, opts = {}) {
+  const o = { ...SLOPE_DEFAULTS, ...opts };
+  const P = pent.points;
+  const E = P.map((a, i) => {
+    const b = P[(i + 1) % 5], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    return { a, ux: dx / L, uy: dy / L, L };   // inward normal is (−uy, ux) for a CCW outline
+  });
+  const dist = (x, y) => E.map(e => Math.max(1e-9, (x - e.a[0]) * -e.uy + (y - e.a[1]) * e.ux));
+  const soft = (d) => Math.pow(d.reduce((s, v) => s + Math.pow(v, -SOFTMIN_K), 0), -1 / SOFTMIN_K);
+  // Normalise the soft distance by its maximum inside the tile
+  let rmax = 0;
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  for (let i = 0; i <= 80; i++) for (let j = 0; j <= 80; j++) {
+    const x = Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) * i / 80;
+    const y = Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * j / 80;
+    const d = dist(x, y);
+    if (d.every(v => v > 1e-6)) rmax = Math.max(rmax, soft(d));
+  }
+  return (x, y) => {
+    const d = dist(x, y);
+    const c = ease(soft(d) / rmax, o.centerCurve);           // 0 on the edges, 1 at the top
+    let wsum = 0, edge = 0;
+    E.forEach((e, i) => {
+      const t = Math.min(1, Math.max(0, ((x - e.a[0]) * e.ux + (y - e.a[1]) * e.uy) / e.L));
+      const w = Math.pow(d[i], -BLEND_Q);
+      wsum += w; edge += w * edgeHeight(t, o);
+    });
+    return o.thickness + (edge / wsum) * (1 - c) + o.centerRise * c;
+  };
+}
 
 // Closed solid: flat bottom on z = 0, vertical sides, curved top.
 export function buildSloped(pent, opts = {}) {
@@ -148,18 +187,18 @@ export function buildSloped(pent, opts = {}) {
     }
   }
   const B = bnd.length;
+  const height = slopeField(pent, o);
   const positions = [], triangles = [];
   // Top: ring j = 0 is the boundary, ring M is the centre (one vertex)
   const top = (i, j) => (j === M ? B * M : j * B + (i % B));
   for (let j = 0; j < M; j++) {
     const s = 1 - j / M;                       // 1 at the edge, → 0 at the centre
-    const w = ease(1 - s, o.centerCurve);      // 0 at the edge, 1 at the centre
     for (const { p, h } of bnd) {
-      positions.push([C[0] + (p[0] - C[0]) * s, C[1] + (p[1] - C[1]) * s,
-        o.thickness + h * (1 - w) + o.centerRise * w]);
+      const x = C[0] + (p[0] - C[0]) * s, y = C[1] + (p[1] - C[1]) * s;
+      positions.push([x, y, j === 0 ? o.thickness + h : height(x, y)]);
     }
   }
-  positions.push([C[0], C[1], o.thickness + o.centerRise]);
+  positions.push([C[0], C[1], height(C[0], C[1])]);
   for (let j = 0; j < M; j++) for (let i = 0; i < B; i++) {
     if (j === M - 1) triangles.push([top(i, j), top(i + 1, j), top(i, M)]);
     else triangles.push([top(i, j), top(i + 1, j), top(i + 1, j + 1)], [top(i, j), top(i + 1, j + 1), top(i, j + 1)]);

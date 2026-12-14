@@ -3,6 +3,7 @@
 // Usage: node tools/check.mjs
 import { SOLIDS } from '../js/polyhedra.js';
 import { buildPrintable, meshStats } from '../js/printable.js';
+import { buildBase } from '../js/landscape.js';
 
 const v = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -65,4 +66,21 @@ for (const def of SOLIDS) {
   });
 }
 console.table(rows);
+
+// Landscape base: closed prism, correct angles/edges, 8 mm thick on z = 0
+{
+  const b = buildBase(), st = meshStats(b), P = b.pentagon.points;
+  const ang = P.map((q, i) => {
+    const p = P[(i + 4) % 5], r = P[(i + 1) % 5];
+    const u = [p[0] - q[0], p[1] - q[1]], w = [r[0] - q[0], r[1] - q[1]];
+    return Math.acos((u[0] * w[0] + u[1] * w[1]) / Math.hypot(...u) / Math.hypot(...w)) * 180 / Math.PI;
+  });
+  const edges = P.map((q, i) => Math.hypot(P[(i + 1) % 5][0] - q[0], P[(i + 1) % 5][1] - q[1]));
+  const zs = b.positions.map(p => p[2]);
+  const ok = st.badEdges === 0 && st.volume > 0 && Math.min(...zs) === 0 && Math.max(...zs) === 8 &&
+    [120, 90, 120, 120, 90].every((a, i) => Math.abs(ang[i] - a) < 1e-9) &&
+    edges.filter(e => Math.abs(e - 25) < 1e-9).length === 4;
+  console.log(`Landscape base: angles ${ang.map(a => a.toFixed(1)).join('/')}, edges ${edges.map(e => e.toFixed(2)).join('/')} mm, ${ok ? 'ok' : 'FAIL'}`);
+  if (!ok) fail = true;
+}
 if (fail) { console.error('Some solids failed checks'); process.exit(1); }

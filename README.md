@@ -21,17 +21,36 @@ Live site: https://kynd.github.io/printable_geometries/
   A fourth demo (`demos/base-shape-plate/`) exports a print plate: 4 of each pentagon nested as tiling clusters with a set gap, the two clusters interlocked (or side by side),
   optionally hollow underneath (45° support-free cavity with a central pillar; about a third less material).
 
+- **Landscape Blocks → terrains** (`landscape-blocks/{plane,lake,dune,hill,mountain}/`, one shared demo `demos/terrain/?kind=…`) —
+  terrain tiles on both pentagons that keep the sloped Base Shape's edges exactly (same heights, zero slope across every edge),
+  so any terrain tile joins any other. The terrain is added inside, faded in from the edges, and shaped with seeded noise
+  (`New shape` draws new noise). All can be hollow underneath, as on the print plate.
+  - **Plane** — the base surface with three 2 mm radius × 4 mm sockets in an uneven triangle.
+  - **Basin / Lake** — a bowl with a noisy shore, plus a separate water insert: flat on top at the water level, the basin's
+    shape underneath (0.3 mm clearance), downloaded upside down to print flat side down.
+  - **Dune / Ocean** — skewed, meandering waves that read as dunes or sea.
+  - **Hill** — a rounded rise with three sockets on its slopes.
+  - **High Mountain** — a steep peak carved with ridged noise.
+  - `?example` shows the sockets planted with parts, or the lake filled with water.
+- **Terrain parts** (`demos/terrain-parts/`, on the Plane page) — round trees, pines (tall and short), grass and rocks
+  (small and large) on 3.6 mm × 3.5 mm pegs for the sockets, printed peg-down; optionally limited to 45° overhangs.
+
 OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 
 ## Layout
 
 ```
 index.html                 home page
-landscape-blocks/base-shape/  Base Shape page
+landscape-blocks/<name>/    Landscape Blocks pages (base-shape, plane, lake, dune, hill, mountain)
 demos/<name>/              self-contained demo (index.html + main.js), embedded via iframe
 js/polyhedra.js            vertex sets, convex-hull faces, orientation for printing
 js/printable.js            hole carving, plate layout, OBJ export
-js/landscape.js            landscape blocks: base shape, prism extrusion, Cairo tiling patch
+js/landscape.js            landscape blocks: base shape, prism extrusion, Cairo tiling patch, sloped top, hollow underside
+js/terrain.js              terrain tiles (plane, lake + water, dune, hill, mountain) on the sloped base
+js/parts.js                pegged parts for the terrain sockets
+js/noise.js                seeded Perlin noise, fractal and ridged sums
+js/demo-common.js          shared scene / slider / download helpers for the terrain demos
+js/vendor/                 Delaunator (ISC) and robust-predicates (Unlicense), used to mesh the terrain tops
 js/site.js                 shared topbar + collapsible sidebar navigation (edit NAV here)
 styles/                    page.css (page layout), demo-ui.css (demo controls)
 tools/check.mjs            mesh validation (manifold, face counts, wall thickness)

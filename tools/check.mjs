@@ -3,7 +3,9 @@
 // Usage: node tools/check.mjs
 import { SOLIDS } from '../js/polyhedra.js';
 import { buildPrintable, meshStats } from '../js/printable.js';
-import { buildBase, buildSloped, cairoPentagon, printPlate } from '../js/landscape.js';
+import { buildBase, buildSloped, cairoPentagon, printPlate, slopeField, SLOPE_DEFAULTS } from '../js/landscape.js';
+import { TERRAINS, buildTerrain, buildWater, terrainField, HOLE } from '../js/terrain.js';
+import { PARTS, buildPart } from '../js/parts.js';
 
 const v = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -106,5 +108,69 @@ for (const layout of ['nested', 'side']) {
   const ok = p.tiles.length === 8 && p.minGap >= 3 - 1e-6;
   if (!ok) fail = true;
   console.log(`Print plate (${layout}): ${p.tiles.length} tiles, ${p.size.map(v => v.toFixed(1)).join(' × ')} mm, min gap ${p.minGap.toFixed(2)} mm, ${ok ? 'ok' : 'FAIL'}`);
+}
+// Terrains: closed meshes; the surface meets every edge at the base's height
+// with zero slope; sockets clear of the edges and of each other
+for (const variant of ['base', 'equilateral']) {
+  const pent = cairoPentagon({ variant });
+  const P = pent.points;
+  for (const kind of Object.keys(TERRAINS)) for (const seed of [1, 2]) for (const hollow of [false, true]) {
+    const m = buildTerrain(pent, kind, { seed, hollow });
+    const st = meshStats(m);
+    const { height: hT, holes } = m.field;
+    const base = slopeField(pent, SLOPE_DEFAULTS);
+    const height = (x, y) => hT(x, y) - base(x, y);     // what the terrain adds to the base
+    let edgeErr = 0;
+    for (let e = 0; e < 5; e++) {
+      const a = P[e], b = P[(e + 1) % 5], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
+      for (let k = 1; k < 10; k++) {
+        const t = k / 10, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        // slope of the terrain's addition across the edge, from a 0.02 mm step inside: should be (almost) flat
+        edgeErr = Math.max(edgeErr, Math.abs(height(p[0] + n[0] * 0.02, p[1] + n[1] * 0.02) - height(p[0], p[1])) / 0.02);
+      }
+    }
+    let holeOk = true;
+    for (const [i, c] of holes.entries()) {
+      for (let e = 0; e < 5; e++) {
+        const a = P[e], b = P[(e + 1) % 5], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (((c[0] - a[0]) * -(b[1] - a[1]) + (c[1] - a[1]) * (b[0] - a[0])) / L < HOLE.r + 2.5) holeOk = false;
+      }
+      for (const d of holes.slice(i + 1)) if (Math.hypot(c[0] - d[0], c[1] - d[1]) < 2 * HOLE.r + 3) holeOk = false;
+    }
+    if (m.sockets.some(s => s.floor < 1)) holeOk = false;
+    for (let e = 0; e < 5; e++) edgeErr = Math.max(edgeErr, Math.abs(height(P[e][0], P[e][1])));   // and zero at the corners
+    const ok = st.badEdges === 0 && st.volume > 0 && edgeErr < 0.05 && holeOk && Math.min(...m.positions.map(p => p[2])) >= 0;
+    if (!ok) fail = true;
+    if (seed === 1) console.log(`Terrain ${kind} ${variant}${hollow ? ' hollow' : ''}: ${m.height.toFixed(1)} mm, ${(st.volume / 1000).toFixed(2)} cm³, added slope at edges ${edgeErr.toFixed(4)}, ${holes.length} sockets, ${ok ? 'ok' : 'FAIL'}`);
+    else if (!ok) console.log(`Terrain ${kind} ${variant} seed ${seed}: FAIL`);
+  }
+  // Water insert: closed, and never inside the basin
+  for (const seed of [1, 2]) {
+    const w = buildWater(pent, { seed });
+    const { height } = terrainField(pent, 'lake', { seed });
+    let clash = 0;
+    for (const p of w.placed.positions) if (p[2] < w.level - 1e-6) clash = Math.min(clash, p[2] - height(p[0], p[1]));
+    const ok = meshStats(w.placed).badEdges === 0 && meshStats(w.print).badEdges === 0 && meshStats(w.print).volume > 0 && clash > -0.01;
+    if (!ok) fail = true;
+    console.log(`Water ${variant} seed ${seed}: ${w.area.toFixed(0)} mm² at ${w.level} mm, ${ok ? 'ok' : 'FAIL'}`);
+  }
+}
+// Parts: closed; support-free ones have no overhang steeper than 45° (grass blades start inside the mound)
+for (const p of PARTS) for (const supportFree of [true, false]) {
+  const m = buildPart(p.id, { seed: 1, supportFree });
+  const st = meshStats(m);
+  let worst = 0;
+  if (p.id !== 'grass') for (const [a, b, c] of m.triangles) {
+    const A = m.positions[a], B = m.positions[b], C = m.positions[c];
+    if (Math.min(A[2], B[2], C[2]) < 0.01) continue;
+    const u = v.sub(B, A), w = v.sub(C, A);
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const L = v.len(n);
+    if (L > 1e-12 && n[2] < 0) worst = Math.max(worst, Math.asin(Math.min(1, -n[2] / L)) * 180 / Math.PI);
+  }
+  const ok = st.badEdges === 0 && st.volume > 0 && (!supportFree || worst <= 46);
+  if (!ok) fail = true;
+  console.log(`Part ${p.id}${supportFree ? '' : ' (with supports)'}: ${m.height.toFixed(1)} mm tall, worst overhang ${worst.toFixed(0)}°, ${ok ? 'ok' : 'FAIL'}`);
 }
 if (fail) { console.error('Some solids failed checks'); process.exit(1); }

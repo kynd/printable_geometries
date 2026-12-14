@@ -1,0 +1,360 @@
+// Terrain blocks on the Base Shape pentagons.
+//
+// Every terrain keeps the sloped Base Shape exactly along its edges (same
+// heights, zero slope across the edge), so any terrain tile joins any other.
+// The terrain is added on top of the base surface, faded in from the edges:
+//
+//   z(q) = base(q) + w(q) · T(q)
+//
+// w is 0 with zero slope on the edges and 1 a little way in, and T is the
+// terrain's own shape (a hill, a basin, waves...), built from seeded noise.
+import Delaunator from './vendor/delaunator.js';
+import { SLOPE_DEFAULTS, slopeField, edgeHeight, ease, carveCavity } from './landscape.js';
+import { makeNoise } from './noise.js';
+
+export const HOLE = { r: 2, depth: 4 };      // sockets for the optional parts
+
+const centroid = (P) => P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length], [0, 0]);
+const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+
+// Smooth "how far inside" measure, 0 on the edges and 1 at the deepest point
+// (the same softened distance the base surface uses, so it has no folds).
+function insideness(pent) {
+  const P = pent.points;
+  const E = P.map((a, i) => {
+    const b = P[(i + 1) % 5], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    return { a, ux: dx / L, uy: dy / L };
+  });
+  const dist = (x, y) => E.map(e => (x - e.a[0]) * -e.uy + (y - e.a[1]) * e.ux);
+  const soft = (d) => Math.pow(d.reduce((s, v) => s + Math.pow(Math.max(1e-9, v), -4), 0), -1 / 4);
+  let rmax = 0;
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++) {
+    const x = Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) * i / 60;
+    const y = Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * j / 60;
+    const d = dist(x, y);
+    if (d.every(v => v > 1e-6)) rmax = Math.max(rmax, soft(d));
+  }
+  return { s: (x, y) => soft(dist(x, y)) / rmax, edgeDist: (x, y) => Math.min(...dist(x, y)) };
+}
+
+// ── Terrain kinds ──────────────────────────────────────────────────────
+// Each has slider parameters (with defaults) and a shape T(x, y) in mm,
+// relative to the tile's centroid. `holes` places the part sockets.
+const P_ = (key, label, min, max, step, value, unit = 'mm') => ({ key, label, min, max, step, value, unit });
+
+export const TERRAINS = {
+  plane: {
+    name: 'Plane',
+    params: [],
+    holesDefault: true,
+    shape: () => () => 0,
+    // three sockets in an uneven triangle (sides about 9.6, 12 and 13.5 mm)
+    holes: () => [[-6.5, 1], [6.5, 4.5], [0.5, -6.5]],
+  },
+  lake: {
+    name: 'Basin / Lake',
+    params: [
+      P_('depth', 'Depth', 2, 9, 0.5, 6.5),
+      P_('size', 'Size', 8, 17, 0.5, 13),
+      P_('wobble', 'Shore wobble', 0, 6, 0.5, 3),
+      P_('roughness', 'Roughness', 0, 2, 0.1, 0.6),
+      P_('level', 'Water level', 3, 5, 0.1, 4.6),
+    ],
+    shape: (o, N) => {
+      const c = [N.n2(3.1, 7.7) * 2, N.n2(5.3, 1.9) * 2];
+      return (x, y) => {
+        // warp the distance to the centre with low-frequency noise for an uneven shore
+        const wx = x + o.wobble * N.fbm(x / 14, y / 14, 3), wy = y + o.wobble * N.fbm(x / 14 + 9.2, y / 14 - 4.1, 3);
+        const u = Math.hypot(wx - c[0], wy - c[1]) / o.size;
+        const basin = ease(Math.min(1, (1 - Math.min(1, u)) / 0.55), 1.6);   // broad, flat-bottomed bowl
+        return -o.depth * basin + o.roughness * N.fbm(x / 11 + 3, y / 11 - 7, 3) * (1 - basin);
+      };
+    },
+  },
+  dune: {
+    name: 'Dune / Ocean',
+    params: [
+      P_('amp', 'Wave height', 0, 4, 0.1, 1.6),
+      P_('wavelength', 'Wavelength', 4, 20, 0.5, 9),
+      P_('direction', 'Direction', 0, 180, 5, 30, '°'),
+      P_('skew', 'Skew', 0, 0.9, 0.05, 0.6, ''),
+      P_('warp', 'Warp', 0, 1.5, 0.05, 0.45, ''),
+      P_('swell', 'Swell', 0, 3, 0.1, 1.0),
+    ],
+    shape: (o, N) => {
+      const a = o.direction * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
+      return (x, y) => {
+        // phase along the wave direction, bent by noise so the crests meander
+        const ph = 2 * Math.PI * ((x * dx + y * dy) / o.wavelength + o.warp * N.fbm(x / 22, y / 22, 3));
+        // skewed sine: a gentle side and a steeper side, like dunes and breaking waves
+        const wave = Math.sin(ph + o.skew * Math.sin(ph));
+        const amp = o.amp * (0.75 + 0.35 * N.fbm(x / 18 + 4, y / 18 + 1, 2));
+        return amp * wave + o.swell * N.fbm(x / 30 - 2, y / 30 + 6, 2);
+      };
+    },
+  },
+  hill: {
+    name: 'Hill',
+    params: [
+      P_('height', 'Height', 0, 20, 0.5, 7),
+      P_('width', 'Width', 8, 24, 0.5, 16),
+      P_('roughness', 'Roughness', 0, 3, 0.1, 0.8),
+    ],
+    holesDefault: true,
+    centre: (o, N) => [N.n2(1.3, 4.4) * 2.5, N.n2(8.2, 2.6) * 2.5],
+    shape: (o, N) => {
+      const c = TERRAINS.hill.centre(o, N);
+      return (x, y) => {
+        const wx = x + 3 * N.fbm(x / 16, y / 16, 3), wy = y + 3 * N.fbm(x / 16 + 5, y / 16 + 5, 3);
+        const u = Math.min(1, Math.hypot(wx - c[0], wy - c[1]) / o.width);
+        const bump = (1 - u * u) * (1 - u * u);           // rounded top, soft foot
+        return o.height * bump + o.roughness * N.fbm(x / 9, y / 9, 3);
+      };
+    },
+    // a few sockets on the slopes around the top, unevenly spaced
+    holes: (o, N) => {
+      const c = TERRAINS.hill.centre(o, N), j = N.n2(0.5, 0.5) * 0.4;
+      return [[7.5, 25], [9.5, 150], [8, 255]].map(([r, a]) => {
+        const t = (a * Math.PI / 180) + j;
+        return [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)];
+      });
+    },
+  },
+  mountain: {
+    name: 'High Mountain',
+    params: [
+      P_('height', 'Height', 5, 45, 1, 24),
+      P_('width', 'Width', 8, 22, 0.5, 16),
+      P_('sharpness', 'Sharpness', 0, 1, 0.05, 0.65, ''),
+      P_('detail', 'Detail size', 3, 16, 0.5, 7),
+    ],
+    pillar: 0,
+    fine: true,
+    shape: (o, N) => {
+      const c = [N.n2(2.2, 6.1) * 3, N.n2(7.4, 3.3) * 3];
+      return (x, y) => {
+        const wx = x + 2.5 * N.fbm(x / 12, y / 12, 3), wy = y + 2.5 * N.fbm(x / 12 + 7, y / 12 - 3, 3);
+        const u = Math.min(1, Math.hypot(wx - c[0], wy - c[1]) / o.width);
+        const env = Math.pow(1 - u, 1.6);                 // steep, pointed massif
+        const ridges = N.ridged(x / o.detail, y / o.detail, 5);   // sharp crests and gullies
+        return o.height * env * (1 - o.sharpness + o.sharpness * 1.25 * ridges);
+      };
+    },
+  },
+};
+
+export function terrainDefaults(kind) {
+  const k = TERRAINS[kind];
+  return {
+    ...SLOPE_DEFAULTS, hollow: true, pillar: k.pillar ?? SLOPE_DEFAULTS.pillar,
+    holes: !!k.holesDefault, seed: 1,
+    ...Object.fromEntries(k.params.map(p => [p.key, p.value])),
+  };
+}
+
+// Height function z(x, y) for a terrain on a pentagon (absolute coordinates)
+export function terrainField(pent, kind, opts) {
+  const o = { ...terrainDefaults(kind), ...opts };
+  const base = slopeField(pent, o);
+  const ins = insideness(pent);
+  const C = centroid(pent.points);
+  const N = makeNoise(o.seed);
+  const T = TERRAINS[kind].shape(o, N);
+  const BAND = 0.5;
+  const height = (x, y) => {
+    const w = ease(Math.min(1, ins.s(x, y) / BAND), 2);   // 0 → 1 with zero slope at both ends
+    const z = base(x, y) + (w > 0 ? w * T(x - C[0], y - C[1]) : 0);
+    return Math.max(0.8, z);
+  };
+  const holes = (o.holes && TERRAINS[kind].holes)
+    ? TERRAINS[kind].holes(o, N).map(([x, y]) => [x + C[0], y + C[1]]) : [];
+  return { height, holes, ins, C, o };
+}
+
+// ── Mesh ──────────────────────────────────────────────────────────────
+// Top: Delaunay triangulation of edge samples, hole rims and a jittered grid
+// inside. Boundary samples are closer together than the grid, and the grid
+// keeps clear of the boundary, so every boundary segment is a Delaunay edge.
+export function buildTerrain(pent, kind, opts = {}) {
+  const F = terrainField(pent, kind, opts);
+  const { height, holes, ins, o } = F;
+  const P = pent.points;
+  const h = TERRAINS[kind].fine ? 0.5 : 0.75;            // grid spacing, mm
+  const N = Math.ceil(25 / (h * 0.9));                   // samples per edge
+  const NH = 40;                                         // samples per hole rim
+
+  const pts = [], zs = [];
+  // Boundary, with the exact edge heights of the base
+  for (let e = 0; e < 5; e++) {
+    const a = P[e], b = P[(e + 1) % 5];
+    for (let s = 0; s < N; s++) {
+      const t = s / N;
+      pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      zs.push(o.thickness + edgeHeight(t, o));
+    }
+  }
+  const B = pts.length;
+  // Hole rims (counter-clockwise)
+  const rim0 = pts.length;
+  for (const c of holes) for (let k = 0; k < NH; k++) {
+    const a = 2 * Math.PI * k / NH;
+    const p = [c[0] + HOLE.r * Math.cos(a), c[1] + HOLE.r * Math.sin(a)];
+    pts.push(p); zs.push(height(p[0], p[1]));
+  }
+  // Interior: hexagonal grid with a little deterministic jitter
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const jit = makeNoise(97).rand;
+  for (let j = 0, y = Math.min(...ys); y <= Math.max(...ys); j++, y += h * 0.866) {
+    for (let x = Math.min(...xs) + (j % 2) * h / 2; x <= Math.max(...xs); x += h) {
+      const p = [x + (jit() - 0.5) * 0.2 * h, y + (jit() - 0.5) * 0.2 * h];
+      if (ins.edgeDist(p[0], p[1]) < 0.6 * h) continue;
+      if (holes.some(c => Math.hypot(p[0] - c[0], p[1] - c[1]) < HOLE.r + 0.6 * h)) continue;
+      pts.push(p); zs.push(height(p[0], p[1]));
+    }
+  }
+  const del = Delaunator.from(pts);
+  const positions = pts.map((p, i) => [p[0], p[1], zs[i]]);
+  const triangles = [];
+  for (let t = 0; t < del.triangles.length; t += 3) {
+    let [a, b, c] = [del.triangles[t], del.triangles[t + 1], del.triangles[t + 2]];
+    const m = [(pts[a][0] + pts[b][0] + pts[c][0]) / 3, (pts[a][1] + pts[b][1] + pts[c][1]) / 3];
+    if (ins.edgeDist(m[0], m[1]) <= 1e-9) continue;
+    if (holes.some(q => Math.hypot(m[0] - q[0], m[1] - q[1]) < HOLE.r)) continue;
+    const area = (pts[b][0] - pts[a][0]) * (pts[c][1] - pts[a][1]) - (pts[b][1] - pts[a][1]) * (pts[c][0] - pts[a][0]);
+    if (Math.abs(area) < 1e-12) continue;
+    triangles.push(area > 0 ? [a, b, c] : [a, c, b]);    // counter-clockwise from above: faces up
+  }
+  const topTriangles = triangles.length;
+
+  // Bottom (flat, or the support-free cavity), then the walls
+  const bot0 = positions.length;
+  for (let i = 0; i < B; i++) positions.push([pts[i][0], pts[i][1], 0]);
+  let cavity = null;
+  if (!o.hollow) {
+    const C = centroid(P), botC = positions.length;
+    positions.push([C[0], C[1], 0]);
+    for (let i = 0; i < B; i++) triangles.push([botC, bot0 + (i + 1) % B, bot0 + i]);
+  } else {
+    const pillars = holes.map(c => ({ x: c[0], y: c[1], r: HOLE.r + o.wall }));
+    cavity = carveCavity(pent, { ...o, pillars }, height, positions, triangles, bot0, B, N, Math.round(1.3 * N));
+  }
+  const smoothTriangles = triangles.length;
+  for (let i = 0; i < B; i++) {
+    const j = (i + 1) % B;
+    triangles.push([bot0 + i, bot0 + j, j], [bot0 + i, j, i]);
+  }
+  // Holes: vertical wall from the rim to a flat floor HOLE.depth below the rim's centre
+  const sockets = [];
+  holes.forEach((c, hi) => {
+    const zf = height(c[0], c[1]) - HOLE.depth;
+    const f0 = positions.length;
+    for (let k = 0; k < NH; k++) { const p = pts[rim0 + hi * NH + k]; positions.push([p[0], p[1], zf]); }
+    const fc = positions.length; positions.push([c[0], c[1], zf]);
+    for (let k = 0; k < NH; k++) {
+      const k2 = (k + 1) % NH, r1 = rim0 + hi * NH + k, r2 = rim0 + hi * NH + k2;
+      triangles.push([f0 + k, r2, f0 + k2], [f0 + k, r1, r2]);   // wall, facing the hole's axis
+      triangles.push([fc, f0 + k, f0 + k2]);                     // floor, facing up
+    }
+    sockets.push({ x: c[0], y: c[1], floor: zf, top: height(c[0], c[1]) });
+  });
+  const v = pent.variant === 'equilateral' ? '-equilateral' : '';
+  const id = `${kind}${v}-${o.seed}${o.hollow ? '-hollow' : ''}`;
+  return { id, name: `${TERRAINS[kind].name}${v ? ' (equilateral)' : ''}`, positions, triangles, topTriangles, smoothTriangles,
+    cavity, sockets, options: o, height: Math.max(...positions.map(p => p[2])), field: F };
+}
+
+// ── Water for the lake ──────────────────────────────────────────────────
+// A separate insert: flat on top at the water level, and underneath the
+// shape of the basin (lifted by `clearance` so it drops in). Its edge is cut
+// where it would be thinner than `edge` mm. `placed` is where it sits in the
+// lake; `print` is the same piece turned over, flat side down on the bed.
+export function buildWater(pent, opts = {}, { clearance = 0.3, edge = 0.8 } = {}) {
+  const F = terrainField(pent, 'lake', opts);
+  const { height, ins, o } = F;
+  const L = Math.min(o.level, o.thickness - 0.3);
+  const cut = L - clearance - edge;                   // basin height at the insert's rim
+  // Deepest point, searched on a grid
+  const P = pent.points, xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  let lo = null;
+  for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++) {
+    const x = Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) * i / 60, y = Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * j / 60;
+    if (ins.edgeDist(x, y) <= 0) continue;
+    const z = height(x, y);
+    if (!lo || z < lo.z) lo = { x, y, z };
+  }
+  if (lo.z >= cut) return null;                          // basin too shallow for water
+  // Shoreline: walk out from the deepest point along rays to the first crossing
+  const NR = 160, ring = [];
+  for (let k = 0; k < NR; k++) {
+    const a = 2 * Math.PI * k / NR, dx = Math.cos(a), dy = Math.sin(a);
+    let r0 = 0, r1 = 0;
+    for (let r = 0.25; r < 40; r += 0.25) {
+      const x = lo.x + dx * r, y = lo.y + dy * r;
+      if (ins.edgeDist(x, y) <= 0.5 || height(x, y) >= cut) { r1 = r; break; }
+      r0 = r;
+    }
+    for (let it = 0; it < 30; it++) {
+      const m = (r0 + r1) / 2, x = lo.x + dx * m, y = lo.y + dy * m;
+      if (ins.edgeDist(x, y) <= 0.5 || height(x, y) >= cut) r1 = m; else r0 = m;
+    }
+    ring.push([lo.x + dx * r0, lo.y + dy * r0]);
+  }
+  // Inside points
+  const segDist = (p) => {
+    let d = Infinity;
+    for (let i = 0; i < NR; i++) {
+      const a = ring[i], b = ring[(i + 1) % NR], ex = b[0] - a[0], ey = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / (ex * ex + ey * ey)));
+      d = Math.min(d, Math.hypot(a[0] + ex * t - p[0], a[1] + ey * t - p[1]));
+    }
+    return d;
+  };
+  const inside = (p) => {
+    let c = false;
+    for (let i = 0, j = NR - 1; i < NR; j = i++) {
+      const a = ring[i], b = ring[j];
+      if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+    }
+    return c;
+  };
+  const h = Math.max(0.6, ring.reduce((s, p, i) => s + Math.hypot(p[0] - ring[(i + 1) % NR][0], p[1] - ring[(i + 1) % NR][1]), 0) / NR * 1.2);
+  const pts = [...ring];
+  for (let y = Math.min(...ring.map(p => p[1])); y <= Math.max(...ring.map(p => p[1])); y += h * 0.866) {
+    const row = Math.round(y / (h * 0.866));
+    for (let x = Math.min(...ring.map(p => p[0])) + (row % 2) * h / 2; x <= Math.max(...ring.map(p => p[0])); x += h) {
+      const p = [x, y];
+      if (inside(p) && segDist(p) > 0.6 * h) pts.push(p);
+    }
+  }
+  const del = Delaunator.from(pts);
+  const tris = [];
+  for (let t = 0; t < del.triangles.length; t += 3) {
+    const [a, b, c] = [del.triangles[t], del.triangles[t + 1], del.triangles[t + 2]];
+    const m = [(pts[a][0] + pts[b][0] + pts[c][0]) / 3, (pts[a][1] + pts[b][1] + pts[c][1]) / 3];
+    if (!inside(m)) continue;
+    const area = (pts[b][0] - pts[a][0]) * (pts[c][1] - pts[a][1]) - (pts[b][1] - pts[a][1]) * (pts[c][0] - pts[a][0]);
+    if (Math.abs(area) < 1e-12) continue;
+    tris.push(area > 0 ? [a, b, c] : [a, c, b]);
+  }
+  const n = pts.length;
+  const positions = [
+    ...pts.map(p => [p[0], p[1], L]),                                          // top (water surface)
+    ...pts.map((p, i) => [p[0], p[1], i < NR ? cut + clearance : height(p[0], p[1]) + clearance]),
+  ];
+  const triangles = [];
+  for (const [a, b, c] of tris) triangles.push([a, b, c]);                  // top faces up
+  const topTriangles = triangles.length;
+  for (const [a, b, c] of tris) triangles.push([n + a, n + c, n + b]);      // bottom faces down
+  const smoothTriangles = triangles.length;
+  // Ring is counter-clockwise: wall faces outward
+  for (let i = 0; i < NR; i++) {
+    const j = (i + 1) % NR;
+    triangles.push([n + i, n + j, j], [n + i, j, i]);
+  }
+  const v = pent.variant === 'equilateral' ? '-equilateral' : '';
+  const placed = { id: `lake-water${v}-${o.seed}`, name: 'Water', positions, triangles, topTriangles, smoothTriangles, level: L };
+  // For printing: turned over about the x axis so the flat water surface is on the bed
+  const print = { ...placed, positions: positions.map(([x, y, z]) => [x, -y, L - z]) };
+  return { placed, print, level: L, area: Math.abs(ring.reduce((s, p, i) => s + p[0] * ring[(i + 1) % NR][1] - ring[(i + 1) % NR][0] * p[1], 0)) / 2 };
+}

@@ -9,6 +9,16 @@ const NAV = [
     subLinks: [{ label: 'Pentagon base', href: '#pentagon-base' }, { label: 'Tiling', href: '#tiling' },
       { label: 'Equilateral base', href: '#equilateral-base' }, { label: 'Equilateral tiling', href: '#equilateral-tiling' },
       { label: 'Sloped top', href: '#sloped-top' }, { label: 'Print plate', href: '#print-plate' }] },
+  { label: 'Plane', href: 'landscape-blocks/plane/', slug: 'landscape-blocks/plane',
+    subLinks: [{ label: 'Plane', href: '#plane' }, { label: 'With parts', href: '#with-parts' }, { label: 'Parts', href: '#parts' }] },
+  { label: 'Basin / Lake', href: 'landscape-blocks/lake/', slug: 'landscape-blocks/lake',
+    subLinks: [{ label: 'Basin', href: '#lake' }, { label: 'With water', href: '#with-water' }] },
+  { label: 'Dune / Ocean', href: 'landscape-blocks/dune/', slug: 'landscape-blocks/dune',
+    subLinks: [{ label: 'Dune / Ocean', href: '#dune' }] },
+  { label: 'Hill', href: 'landscape-blocks/hill/', slug: 'landscape-blocks/hill',
+    subLinks: [{ label: 'Hill', href: '#hill' }, { label: 'With trees', href: '#with-trees' }] },
+  { label: 'High Mountain', href: 'landscape-blocks/mountain/', slug: 'landscape-blocks/mountain',
+    subLinks: [{ label: 'High Mountain', href: '#mountain' }] },
 ];
 
 const root = document.body.dataset.root || '';

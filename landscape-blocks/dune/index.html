@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dune / Ocean — Printable geometries</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Sora:wght@300;400;500;600&family=Google+Sans+Code:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles/page.css" />
+</head>
+<body data-root="../../" data-slug="landscape-blocks/dune">
+  <div class="shell" id="app-shell">
+  <main class="main-wrap"><div class="main-inner">
+    <h1>Dune / Ocean</h1>
+
+    <div class="monologue">
+      <p>Long waves across the tile: sand dunes or a rolling sea, depending on the colour.</p>
+    </div>
+
+    <section class="demo-section" id="dune">
+      <div class="demo-header">
+        <h2>Dune / Ocean</h2>
+        <a href="../../demos/terrain/index.html?kind=dune" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/terrain/index.html?kind=dune&amp;embedded" title="Dune Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          Waves run across the tile in one <em>Direction</em>. Each crest is a skewed sine, gentle on one side and
+          steeper on the other (<em>Skew</em>), like the windward and slip faces of a dune or a wave about to break.
+          Low-frequency noise bends the crests (<em>Warp</em>), varies their height, and adds a slow <em>Swell</em>
+          underneath, so no two crests are the same.
+        </p>
+        <div class="page-note">
+          <p>
+            Every terrain keeps the Base Shape's edges exactly: the same heights along each edge and a flat slope
+            across it. The terrain is added inside, faded in from the edges, so any terrain tile sits next to any other
+            and the ground carries on smoothly. Both pentagons are shown; each downloads as its own OBJ
+            (millimetres, +Z up). <em>New shape</em> draws new noise. <em>Hollow underside</em> carves the same
+            support-free cavity as the print plate.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <div class="footer-license">
+        Code: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+      </div>
+    </footer>
+  </div></main>
+  </div>
+  <script src="../../js/site.js"></script>
+</body>
+</html>

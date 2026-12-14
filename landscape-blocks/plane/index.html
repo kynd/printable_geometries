@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plane — Printable geometries</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Sora:wght@300;400;500;600&family=Google+Sans+Code:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles/page.css" />
+</head>
+<body data-root="../../" data-slug="landscape-blocks/plane">
+  <div class="shell" id="app-shell">
+  <main class="main-wrap"><div class="main-inner">
+    <h1>Plane</h1>
+
+    <div class="monologue">
+      <p>Flat ground with three sockets for trees, grass and rocks.</p>
+    </div>
+
+    <section class="demo-section" id="plane">
+      <div class="demo-header">
+        <h2>Plane</h2>
+        <a href="../../demos/terrain/index.html?kind=plane" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/terrain/index.html?kind=plane&amp;embedded" title="Plane Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          The Base Shape's sloped top, unchanged, with three sockets of <strong>2&nbsp;mm radius</strong> and
+          <strong>4&nbsp;mm depth</strong> in an uneven triangle (sides of about 9.6, 12 and 13.5&nbsp;mm), so the parts
+          planted in them don't line up. <em>Holes</em> turns the sockets off. When the block is hollow, each socket
+          stands in a solid column flared at 45°, so its floor never sits over the cavity.
+        </p>
+        <div class="page-note">
+          <p>
+            Every terrain keeps the Base Shape's edges exactly: the same heights along each edge and a flat slope
+            across it. The terrain is added inside, faded in from the edges, so any terrain tile sits next to any other
+            and the ground carries on smoothly. Both pentagons are shown; each downloads as its own OBJ
+            (millimetres, +Z up). <em>New shape</em> draws new noise. <em>Hollow underside</em> carves the same
+            support-free cavity as the print plate.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="monologue">
+      <p>With parts planted, each pentagon gets its own mix.</p>
+    </div>
+
+    <section class="demo-section" id="with-parts">
+      <div class="demo-header">
+        <h2>With parts</h2>
+        <a href="../../demos/terrain/index.html?kind=plane&amp;example" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/terrain/index.html?kind=plane&amp;example&amp;embedded" title="Plane With Parts Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          The same blocks with parts in the sockets: a tall round tree, grass and a large rock on the base shape;
+          a tall pine, a short round tree and a small rock on the equilateral one. <em>Show parts</em> hides them.
+        </p>
+      </div>
+    </section>
+
+    <div class="monologue">
+      <p>The parts themselves.</p>
+    </div>
+
+    <section class="demo-section" id="parts">
+      <div class="demo-header">
+        <h2>Parts</h2>
+        <a href="../../demos/terrain-parts/index.html" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/terrain-parts/index.html?embedded" title="Terrain Parts Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          Round trees (tall and short), pines (tall and short), grass and rocks (small and large). Each stands on a
+          peg of <strong>3.6&nbsp;mm</strong> diameter and <strong>3.5&nbsp;mm</strong> length: 0.2&nbsp;mm narrower than
+          the socket all round, and short enough to stop above its floor, so the part rests on the ground.
+          Round trees have a trunk the width of the peg, with a lumpy, noise-deformed canopy and a slight lean;
+          pines are stacked tiers with rippled branch tips; grass is a tuft of curved blades leaning out in different
+          directions; rocks are coarse, jittered and flat-shaded so they look faceted.
+        </p>
+        <p>
+          Parts print standing, peg on the bed. With <em>Support-free undersides</em> on, no overhang is steeper than
+          45°: canopies taper into a teardrop, each pine tier has a sloped underside, and rocks sit on a short cone.
+          Turn it off for rounder shapes that need supports. <em>Download all</em> lays the seven parts in a row,
+          4&nbsp;mm apart, in one OBJ. Click a part to select it.
+        </p>
+        <div class="page-note">
+          <p>
+            The pegs are small, so use a brim for the tall parts. The grass blades are separate solids that overlap
+            the mound; slicers merge them. If a peg is too tight or loose on your printer, scale the part by a percent
+            or two in the slicer.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <div class="footer-license">
+        Code: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+      </div>
+    </footer>
+  </div></main>
+  </div>
+  <script src="../../js/site.js"></script>
+</body>
+</html>

@@ -136,7 +136,7 @@ export const SLOPE_DEFAULTS = {
 // Height above the corners at a point on an edge (t = 0..1 along the edge).
 // Depends only on the distance from the nearer corner, so the two tiles that
 // share an edge give it exactly the same profile.
-const edgeHeight = (t, o) => o.edgeRise * ease(1 - Math.abs(2 * t - 1), o.edgeCurve);
+export const edgeHeight = (t, o) => o.edgeRise * ease(1 - Math.abs(2 * t - 1), o.edgeCurve);
 
 // Smooth height field over the pentagon (no creases):
 //  · d_i = distance to edge i; a soft minimum of the d_i, normalised to 0..1,
@@ -236,7 +236,7 @@ export function buildSloped(pent, opts = {}) {
 // `roof` mm under the top surface everywhere (ceiling 'follow': more saving,
 // but the bridge is curved). A central pillar, also flared at 45°, turns the
 // cavity into a ring so every bridge is short.
-function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M) {
+export function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M) {
   const P = pent.points;
   const lines = P.map((a, i) => {
     const b = P[(i + 1) % 5], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
@@ -256,8 +256,11 @@ function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M) {
   const ceil = (x, y) => {
     let d = Math.max(0, dIn(x, y));
     if (o.pillar > 0) d = Math.min(d, Math.max(0, Math.hypot(x - Ci[0], y - Ci[1]) - o.pillar));
-    const cap = o.ceiling === 'follow' ? height(x, y) - o.roof : o.thickness - o.roof;
-    return { z: Math.min(d, cap), capped: cap < d };
+    // extra solid columns (e.g. around holes), flared at 45° like the pillar
+    for (const c of o.pillars || []) d = Math.min(d, Math.max(0, Math.hypot(x - c.x, y - c.y) - c.r));
+    let cap = Math.max(0, o.ceiling === 'follow' ? height(x, y) - o.roof : o.thickness - o.roof);
+    if (cap < 1.2) cap = 0;          // a cavity lower than this isn't worth bridging: leave it solid
+    return { z: Math.min(d, cap), capped: cap < d && cap > 0 };   // at cap 0 the "ceiling" is just the bed
   };
   const inner = [];
   for (let e = 0; e < 5; e++) {

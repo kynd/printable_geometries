@@ -15,10 +15,10 @@ const labels  = document.getElementById('labels');
 const W = canvas.width, H = canvas.height;
 
 // ── Geometry (mm, Z up) ─────────────────────────────────────────────────
-const base = buildBase({ edge: 25, thickness: 8 });
+const base = buildBase({ edge: 25 });
 const pent = base.pentagon;
 const short = pent.lengths[2];
-lblInfo.textContent = `edges 25 × 4, ${short.toFixed(2)} × 1 mm · angles 120° 90° 120° 120° 90° · 8 mm thick`;
+lblInfo.textContent = `edges 25 × 4, ${short.toFixed(2)} × 1 mm · angles 120° 90° 120° 120° 90° · ${base.thickness} mm thick`;
 
 // ── Renderer / scene ────────────────────────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -110,7 +110,7 @@ for (let i = 0; i < n; i++) {
   const l2 = Math.hypot(a[0], a[1]);
   anchors.push({ text: `${pent.angles[i]}°`, cls: 'dim ang', p: [a[0] - a[0] / l2 * 4.5, a[1] - a[1] / l2 * 4.5, t] });
 }
-anchors.push({ text: '8 mm', cls: 'dim', p: [P[1][0] * 1.12, P[1][1] * 1.12, t / 2] });
+anchors.push({ text: `${base.thickness} mm`, cls: 'dim', p: [P[1][0] * 1.12, P[1][1] * 1.12, t / 2] });
 for (const an of anchors) {
   an.el = Object.assign(document.createElement('span'), { className: an.cls, textContent: an.text });
   labels.appendChild(an.el);

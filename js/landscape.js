@@ -40,16 +40,17 @@ export function buildPrism(points, thickness, { id = 'prism', name = 'Prism' } =
   return { id, name, positions, triangles };
 }
 
-export function buildBase({ edge = 25, thickness = 8 } = {}) {
+export function buildBase({ edge = 25, thickness = 7 } = {}) {
   const pent = cairoPentagon({ edge });
   return { ...buildPrism(pent.points, thickness, { id: 'base-shape', name: 'Base Shape' }), pentagon: pent, thickness };
 }
 
 export const applyT = (T, [x, y]) => [T[0] * x - T[1] * y + T[2], T[1] * x + T[0] * y + T[3]];
 
-// The 16-tile patch: clusters of four (base, its partner across the short
-// edge, and the two tiles across BC and DE), repeated at offsets L, R, L+R.
-export function cairoPatch(pent) {
+// Cairo tiling as a lattice of four-tile clusters (base, its partner across
+// the short edge, and the tiles across BC and DE). Cluster i·L + j·R for all
+// integers i, j covers the plane. Transforms are [cos, sin, tx, ty].
+export function cairoLattice(pent) {
   const P = pent.points;
   const rot = (c, deg) => {
     const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
@@ -57,8 +58,18 @@ export function cairoPatch(pent) {
   };
   const mid = [(P[2][0] + P[3][0]) / 2, (P[2][1] + P[3][1]) / 2];
   const cluster = [[1, 0, 0, 0], rot(mid, 180), rot(P[1], -90), rot(P[4], 90)];
-  const L = applyT(cluster[2], P[3]), R = applyT(cluster[3], P[2]);
-  const offs = [[0, 0], [L[0] - P[0][0], L[1] - P[0][1]], [R[0] - P[0][0], R[1] - P[0][1]]];
-  offs.push([offs[1][0] + offs[2][0], offs[1][1] + offs[2][1]]);
-  return offs.flatMap(o => cluster.map(T => [T[0], T[1], T[2] + o[0], T[3] + o[1]]));
+  const l = applyT(cluster[2], P[3]), r = applyT(cluster[3], P[2]);
+  return { cluster, L: [l[0] - P[0][0], l[1] - P[0][1]], R: [r[0] - P[0][0], r[1] - P[0][1]] };
 }
+
+// Tiles of clusters i·L + j·R for the given (i, j) pairs
+export function cairoTiles(pent, cells) {
+  const { cluster, L, R } = cairoLattice(pent);
+  return cells.flatMap(([i, j]) => {
+    const ox = i * L[0] + j * R[0], oy = i * L[1] + j * R[1];
+    return cluster.map(T => [T[0], T[1], T[2] + ox, T[3] + oy]);
+  });
+}
+
+// The 16-tile patch: four clusters at 0, L, R, L+R
+export const cairoPatch = (pent) => cairoTiles(pent, [[0, 0], [1, 0], [0, 1], [1, 1]]);

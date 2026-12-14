@@ -67,7 +67,7 @@ for (const def of SOLIDS) {
 }
 console.table(rows);
 
-// Base shape: closed prism, correct angles/edges, 8 mm thick on z = 0
+// Base shape: closed prism, correct angles/edges, 7 mm thick on z = 0
 {
   const b = buildBase(), st = meshStats(b), P = b.pentagon.points;
   const ang = P.map((q, i) => {
@@ -77,7 +77,7 @@ console.table(rows);
   });
   const edges = P.map((q, i) => Math.hypot(P[(i + 1) % 5][0] - q[0], P[(i + 1) % 5][1] - q[1]));
   const zs = b.positions.map(p => p[2]);
-  const ok = st.badEdges === 0 && st.volume > 0 && Math.min(...zs) === 0 && Math.max(...zs) === 8 &&
+  const ok = st.badEdges === 0 && st.volume > 0 && Math.min(...zs) === 0 && Math.max(...zs) === 7 &&
     [120, 90, 120, 120, 90].every((a, i) => Math.abs(ang[i] - a) < 1e-9) &&
     edges.filter(e => Math.abs(e - 25) < 1e-9).length === 4;
   console.log(`Base shape: angles ${ang.map(a => a.toFixed(1)).join('/')}, edges ${edges.map(e => e.toFixed(2)).join('/')} mm, ${ok ? 'ok' : 'FAIL'}`);

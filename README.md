@@ -11,9 +11,9 @@ Live site: https://kynd.github.io/printable_geometries/
   each fitted inside a 25 mm diameter sphere, with a 2 mm diameter × 2 mm deep hole centred on every face.
   All solids rest on their largest face at z = 0 and can be downloaded one by one or as a single plate (6 × 3 grid, 30 mm pitch).
 
-- **Landscape Blocks → Base Shape** (`landscape-blocks/base-shape/`, demo `demos/base-shape/`) — an 8 mm thick pentagonal tile:
+- **Landscape Blocks → Base Shape** (`landscape-blocks/base-shape/`, demo `demos/base-shape/`) — a 7 mm thick pentagonal tile:
   from a 120° point go 25 mm down each side, turn 90°, go 25 mm, join the ends (18.30 mm). It is the Cairo tiling pentagon;
-  the demo previews a 16-tile patch.
+  the demo previews a 16-tile patch. A second demo (`demos/base-shape-tiling/`) draws the tiling from above, black lines on white.
 
 OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 

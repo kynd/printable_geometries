@@ -42,34 +42,23 @@ export function buildPrism(points, thickness, { id = 'prism', name = 'Prism' } =
 
 export function buildBase({ edge = 25, thickness = 8 } = {}) {
   const pent = cairoPentagon({ edge });
-  return { ...buildPrism(pent.points, thickness, { id: 'landscape-base', name: 'Base' }), pentagon: pent, thickness };
+  return { ...buildPrism(pent.points, thickness, { id: 'base-shape', name: 'Base Shape' }), pentagon: pent, thickness };
 }
 
-// Cairo tiling around the base tile: built from the tiling's symmetries —
-// quarter turns about the two 90° corners (B, E) and a half turn about the
-// midpoint of the short edge CD. Returns 2D transforms [cos, sin, tx, ty].
-export function cairoTiling(pent, radius = 70) {
+export const applyT = (T, [x, y]) => [T[0] * x - T[1] * y + T[2], T[1] * x + T[0] * y + T[3]];
+
+// The 16-tile patch: clusters of four (base, its partner across the short
+// edge, and the two tiles across BC and DE), repeated at offsets L, R, L+R.
+export function cairoPatch(pent) {
   const P = pent.points;
-  const rotAbout = (c, deg) => {
+  const rot = (c, deg) => {
     const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
     return [cs, sn, c[0] - (cs * c[0] - sn * c[1]), c[1] - (sn * c[0] + cs * c[1])];
   };
   const mid = [(P[2][0] + P[3][0]) / 2, (P[2][1] + P[3][1]) / 2];
-  const gens = [rotAbout(P[1], 90), rotAbout(P[4], 90), rotAbout(mid, 180)];
-  const compose = (T, g) => [ // T ∘ g
-    T[0] * g[0] - T[1] * g[1], T[1] * g[0] + T[0] * g[1],
-    T[0] * g[2] - T[1] * g[3] + T[2], T[1] * g[2] + T[0] * g[3] + T[3]];
-  const key = (T) => `${Math.round(T[2] * 1e3)},${Math.round(T[3] * 1e3)}`;
-  const seen = new Map([[key([1, 0, 0, 0]), [1, 0, 0, 0]]]);
-  const queue = [[1, 0, 0, 0]];
-  while (queue.length) {
-    const T = queue.shift();
-    for (const g of gens) {
-      const N = compose(T, g);
-      if (Math.hypot(N[2], N[3]) > radius || seen.has(key(N))) continue;
-      seen.set(key(N), N); queue.push(N);
-    }
-  }
-  return [...seen.values()];
+  const cluster = [[1, 0, 0, 0], rot(mid, 180), rot(P[1], -90), rot(P[4], 90)];
+  const L = applyT(cluster[2], P[3]), R = applyT(cluster[3], P[2]);
+  const offs = [[0, 0], [L[0] - P[0][0], L[1] - P[0][1]], [R[0] - P[0][0], R[1] - P[0][1]]];
+  offs.push([offs[1][0] + offs[2][0], offs[1][1] + offs[2][1]]);
+  return offs.flatMap(o => cluster.map(T => [T[0], T[1], T[2] + o[0], T[3] + o[1]]));
 }
-export const applyT = (T, [x, y]) => [T[0] * x - T[1] * y + T[2], T[1] * x + T[0] * y + T[3]];

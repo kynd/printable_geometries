@@ -5,7 +5,7 @@ const NAV = [
   { label: 'Printable geometries', href: '', slug: '',
     subLinks: [{ label: 'Platonic and Archimedean solids', href: '#platonic-archimedean' }] },
   { section: 'Landscape Blocks' },
-  { label: 'Base', href: 'landscape-blocks/base/', slug: 'landscape-blocks/base',
+  { label: 'Base Shape', href: 'landscape-blocks/base-shape/', slug: 'landscape-blocks/base-shape',
     subLinks: [{ label: 'Pentagon base', href: '#pentagon-base' }] },
 ];
 

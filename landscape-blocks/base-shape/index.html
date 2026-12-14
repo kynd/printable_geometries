@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Base — Printable geometries</title>
+  <title>Base Shape — Printable geometries</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Sora:wght@300;400;500;600&family=Google+Sans+Code:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../styles/page.css" />
 </head>
-<body data-root="../../" data-slug="landscape-blocks/base">
+<body data-root="../../" data-slug="landscape-blocks/base-shape">
   <div class="shell" id="app-shell">
   <main class="main-wrap"><div class="main-inner">
-    <h1>Base</h1>
+    <h1>Base Shape</h1>
 
     <div class="monologue">
       <p>A flat pentagonal tile to build landscapes on. Its angles let copies of it tile the plane with no gaps.</p>
@@ -21,28 +21,25 @@
     <section class="demo-section" id="pentagon-base">
       <div class="demo-header">
         <h2>Pentagon base</h2>
-        <a href="../../demos/landscape-base/index.html" target="_blank" rel="noopener">open full size ↗</a>
+        <a href="../../demos/base-shape/index.html" target="_blank" rel="noopener">open full size ↗</a>
       </div>
       <div class="demo-embed">
-        <iframe src="../../demos/landscape-base/index.html?embedded" title="Pentagon Base Demo" scrolling="no"></iframe>
+        <iframe src="../../demos/base-shape/index.html?embedded" title="Base Shape Demo" scrolling="no"></iframe>
       </div>
       <div class="prose">
         <p>
-          A pentagon with one <strong>120°</strong> corner, <strong>90°</strong> corners on either side of it,
-          and <strong>120°</strong> at the remaining two corners. It is extruded to <strong>8&nbsp;mm</strong>
-          and lies flat on the bed. Four edges are <strong>25&nbsp;mm</strong>.
+          Start from a single point with a <strong>120°</strong> angle. Go <strong>25&nbsp;mm</strong> down each side,
+          turn <strong>90°</strong>, go another <strong>25&nbsp;mm</strong>, then join the two ends.
+          The joining edge comes out at <strong>18.30&nbsp;mm</strong>, or (√3&nbsp;−&nbsp;1)&nbsp;×&nbsp;25,
+          and the two corners it makes are 120°. The pentagon is extruded to <strong>8&nbsp;mm</strong> and lies flat on the bed.
         </p>
         <p>
-          The fifth edge, between the two 120° corners opposite the apex, is
-          <strong>18.30&nbsp;mm</strong>, or (√3&nbsp;−&nbsp;1)&nbsp;×&nbsp;25.
-          This is the pentagon of the Cairo tiling, so copies fit together edge to edge in every direction.
+          This is the pentagon of the Cairo tiling. <em>Tiling preview</em> shows sixteen copies:
+          four clusters of four, each cluster being a tile, its partner across the short edge, and one tile on each side.
+          Copies meet three at a time at the 120° corners and four at a time at the 90° corners, with no gaps.
         </p>
         <div class="page-note">
-          <p>
-            A pentagon with these angles cannot have all five edges equal, because the angles force
-            BC&nbsp;+&nbsp;CD&nbsp;=&nbsp;√3&nbsp;×&nbsp;AB. With five 25&nbsp;mm edges the outline would leave a
-            6.7&nbsp;mm gap. OBJ units are <strong>millimetres</strong> with <strong>+Z up</strong>.
-          </p>
+          <p>OBJ units are <strong>millimetres</strong> with <strong>+Z up</strong>. The downloaded file holds a single block.</p>
         </div>
       </div>
     </section>

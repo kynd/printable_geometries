@@ -11,8 +11,9 @@ Live site: https://kynd.github.io/printable_geometries/
   each fitted inside a 25 mm diameter sphere, with a 2 mm diameter × 2 mm deep hole centred on every face.
   All solids rest on their largest face at z = 0 and can be downloaded one by one or as a single plate (6 × 3 grid, 30 mm pitch).
 
-- **Landscape Blocks → Base** (`landscape-blocks/base/`, demo `demos/landscape-base/`) — an 8 mm thick pentagonal tile
-  (angles 120°, 90°, 120°, 120°, 90°; four 25 mm edges and one 18.30 mm edge), i.e. the Cairo tiling pentagon, with a tiling preview.
+- **Landscape Blocks → Base Shape** (`landscape-blocks/base-shape/`, demo `demos/base-shape/`) — an 8 mm thick pentagonal tile:
+  from a 120° point go 25 mm down each side, turn 90°, go 25 mm, join the ends (18.30 mm). It is the Cairo tiling pentagon;
+  the demo previews a 16-tile patch.
 
 OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 
@@ -20,11 +21,11 @@ OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 
 ```
 index.html                 home page
-landscape-blocks/base/     Base page
+landscape-blocks/base-shape/  Base Shape page
 demos/<name>/              self-contained demo (index.html + main.js), embedded via iframe
 js/polyhedra.js            vertex sets, convex-hull faces, orientation for printing
 js/printable.js            hole carving, plate layout, OBJ export
-js/landscape.js            landscape blocks: pentagon base, prism extrusion, Cairo tiling
+js/landscape.js            landscape blocks: base shape, prism extrusion, Cairo tiling patch
 js/site.js                 shared topbar + collapsible sidebar navigation (edit NAV here)
 styles/                    page.css (page layout), demo-ui.css (demo controls)
 tools/check.mjs            mesh validation (manifold, face counts, wall thickness)

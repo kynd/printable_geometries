@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildBase, cairoTiling, applyT } from '../../js/landscape.js';
+import { buildBase, cairoPatch } from '../../js/landscape.js';
 import { toOBJ } from '../../js/printable.js';
 
 const PLAY_ICON  = '<svg viewBox="0 0 10 12" fill="currentColor" width="14" height="14"><polygon points="1,0 10,6 1,12"/></svg>';
@@ -50,10 +50,10 @@ const zUp = new THREE.Group();
 zUp.rotation.x = -Math.PI / 2;
 scene.add(zUp);
 
-const plate = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.95 }));
+const plate = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.95 }));
 plate.position.z = -0.05;
 zUp.add(plate);
-const grid = new THREE.GridHelper(200, 40, 0x2a2a2a, 0x1e1e1e);
+const grid = new THREE.GridHelper(320, 64, 0x2a2a2a, 0x1e1e1e);
 grid.rotation.x = Math.PI / 2;
 grid.position.z = -0.02;
 zUp.add(grid);
@@ -75,8 +75,8 @@ zUp.add(edges);
 // Tiling preview: neighbouring copies, dimmed
 const tiling = new THREE.Group();
 const ghostMat = new THREE.MeshStandardMaterial({ color: 0x4a4a4a, roughness: 0.7, flatShading: true });
-for (const T of cairoTiling(pent, 70)) {
-  if (Math.hypot(T[2], T[3]) < 1e-6) continue;
+const patch = cairoPatch(pent);
+for (const T of patch.slice(1)) {
   const m = new THREE.Mesh(geo, ghostMat);
   m.position.set(T[2], T[3], 0);
   m.rotation.z = Math.atan2(T[1], T[0]);
@@ -92,7 +92,13 @@ tileBtn.addEventListener('click', () => {
   tiling.visible = !tiling.visible;
   tileBtn.classList.toggle('active', tiling.visible);
   labels.style.display = tiling.visible ? 'none' : '';
+  if (tiling.visible) { targetGoal.set(patchCenter[0], 4, -patchCenter[1]); distGoal = 360; }
+  else { targetGoal.set(0, 4, 0); distGoal = 152; }
 });
+// Patch centre (mm, Z-up) and smooth camera framing between block and patch
+const patchCenter = patch.reduce((s, T) => [s[0] + T[2] / patch.length, s[1] + T[3] / patch.length], [0, 0]);
+const targetGoal = new THREE.Vector3(0, 4, 0);
+let distGoal = 152;
 
 // ── Dimension labels (edge lengths outside, angles inside) ──────────────
 const P = pent.points, n = P.length, t = base.thickness;
@@ -122,7 +128,7 @@ function placeLabels() {
 // ── Download ────────────────────────────────────────────────────────────
 dlBtn.addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([toOBJ([{ mesh: base }])], { type: 'text/plain' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'landscape-base.obj' });
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'base-shape.obj' });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
@@ -137,6 +143,10 @@ playBtn.addEventListener('click', () => setPlaying(!controls.autoRotate));
 setPlaying(false);
 
 function frame() {
+  controls.target.lerp(targetGoal, 0.08);
+  const off = camera.position.clone().sub(controls.target);
+  off.setLength(off.length() + (distGoal - off.length()) * 0.08);
+  if (Math.abs(off.length() - distGoal) > 0.5) camera.position.copy(controls.target).add(off);
   controls.update();
   renderer.render(scene, camera);
   placeLabels();

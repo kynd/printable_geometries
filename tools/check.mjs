@@ -67,7 +67,7 @@ for (const def of SOLIDS) {
 }
 console.table(rows);
 
-// Landscape base: closed prism, correct angles/edges, 8 mm thick on z = 0
+// Base shape: closed prism, correct angles/edges, 8 mm thick on z = 0
 {
   const b = buildBase(), st = meshStats(b), P = b.pentagon.points;
   const ang = P.map((q, i) => {
@@ -80,7 +80,7 @@ console.table(rows);
   const ok = st.badEdges === 0 && st.volume > 0 && Math.min(...zs) === 0 && Math.max(...zs) === 8 &&
     [120, 90, 120, 120, 90].every((a, i) => Math.abs(ang[i] - a) < 1e-9) &&
     edges.filter(e => Math.abs(e - 25) < 1e-9).length === 4;
-  console.log(`Landscape base: angles ${ang.map(a => a.toFixed(1)).join('/')}, edges ${edges.map(e => e.toFixed(2)).join('/')} mm, ${ok ? 'ok' : 'FAIL'}`);
+  console.log(`Base shape: angles ${ang.map(a => a.toFixed(1)).join('/')}, edges ${edges.map(e => e.toFixed(2)).join('/')} mm, ${ok ? 'ok' : 'FAIL'}`);
   if (!ok) fail = true;
 }
 if (fail) { console.error('Some solids failed checks'); process.exit(1); }

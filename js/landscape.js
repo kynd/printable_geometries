@@ -334,18 +334,92 @@ function spreadCluster(pent, gap) {
   return polys(hi);
 }
 
-export function printPlate({ gap = 3 } = {}) {
+// Where to put group g2 next to group g1: try every direction around g1 (and g2
+// turned half a turn), slide g2 in from far away until it is `gap` mm from g1,
+// and keep the placement with the smallest convex hull, i.e. the blocks as
+// close together as possible (short travel between them). The two clusters end
+// up interlocked, much like neighbouring clusters in the tiling.
+function hullArea(pts) {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => { const h = []; for (const q of list) { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
+  const h = [...half(p), ...half(p.reverse())];
+  let a = 0; for (let i = 0; i < h.length; i++) { const u = h[i], v = h[(i + 1) % h.length]; a += u[0] * v[1] - v[0] * u[1]; }
+  return Math.abs(a) / 2;
+}
+
+function nestle(polys1, polys2, gap) {
+  const boxOf = (ps) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const P of ps) for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    return [x0, y0, x1, y1]; };
+  const centre = (ps) => { const b = boxOf(ps); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+  const c1 = centre(polys1);
+  const gapBetween = (ps) => { let m = Infinity;
+    for (const A of polys1) for (const B of ps) { m = Math.min(m, polyDist(A, B)); if (m < gap) return m; } return m; };
+  let best = null;
+  for (const flip of [1, -1]) {
+    // g2 centred on g1's centre, optionally turned 180°
+    const c2 = centre(polys2);
+    const base = polys2.map(P => P.map(([x, y]) => [flip * (x - c2[0]) + c1[0], flip * (y - c2[1]) + c1[1]]));
+    const place = (th, t) => { const dx = Math.cos(th) * t, dy = Math.sin(th) * t;
+      return { dx, dy, ps: base.map(P => P.map(([x, y]) => [x + dx, y + dy])) }; };
+    const tryDir = (th) => {
+      // walk in from far, then bisect the last step
+      let ok = 200, t = 200;
+      while (t > 0 && gapBetween(place(th, t - 2).ps) >= gap) { t -= 2; ok = t; }
+      let lo = Math.max(0, ok - 2), hi = ok;
+      if (gapBetween(place(th, lo).ps) >= gap) hi = lo;
+      else for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (gapBetween(place(th, m).ps) >= gap) hi = m; else lo = m; }
+      const pl = place(th, hi);
+      return { flip, th, ...pl, area: hullArea([...polys1, ...pl.ps].flat()) };
+    };
+    const consider = (r) => { if (!best || r.area < best.area - 1e-6) best = r; };
+    let local = null;
+    for (let d = 0; d < 360; d += 4) { const r = tryDir(d * Math.PI / 180); consider(r); if (!local || r.area < local.area) local = r; }
+    for (let d = -4; d <= 4; d += 0.25) consider(tryDir(local.th + d * Math.PI / 180));
+  }
+  return best;
+}
+
+// layout: 'nested' (the two clusters interlocked) or 'side' (side by side)
+export function printPlate({ gap = 3, layout = 'nested' } = {}) {
   const groups = ['base', 'equilateral'].map(variant => {
     const pent = cairoPentagon({ variant });
     const tiles = spreadCluster(pent, gap);
     const xs = tiles.flatMap(t => t.poly.map(p => p[0])), ys = tiles.flatMap(t => t.poly.map(p => p[1]));
     return { variant, pent, tiles, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
   });
-  // Side by side, bottoms aligned, then centre the whole plate on the origin
   const [g1, g2] = groups;
-  const dx2 = g1.box[2] + gap - g2.box[0], dy2 = g1.box[1] - g2.box[1];
   const shift = (g, dx, dy) => { g.tiles.forEach(t => { t.T = [t.T[0], t.T[1], t.T[2] + dx, t.T[3] + dy]; t.poly = t.poly.map(p => [p[0] + dx, p[1] + dy]); }); };
-  shift(g2, dx2, dy2);
+  const turn = (g) => { g.tiles.forEach(t => { t.T = [-t.T[0], -t.T[1], -t.T[2], -t.T[3]]; t.poly = t.poly.map(p => [-p[0], -p[1]]); }); };
+  if (layout === 'side') {
+    // Side by side, bottoms aligned
+    shift(g2, g1.box[2] + gap - g2.box[0], g1.box[1] - g2.box[1]);
+  } else {
+    const n = nestle(g1.tiles.map(t => t.poly), g2.tiles.map(t => t.poly), gap);
+    // reproduce nestle's placement: centre on g1, turn if needed, then slide
+    const bc = (g) => { const b = [Math.min(...g.tiles.flatMap(t => t.poly.map(p => p[0]))), Math.min(...g.tiles.flatMap(t => t.poly.map(p => p[1]))),
+      Math.max(...g.tiles.flatMap(t => t.poly.map(p => p[0]))), Math.max(...g.tiles.flatMap(t => t.poly.map(p => p[1])))]; return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+    const c1 = bc(g1), c2 = bc(g2);
+    shift(g2, -c2[0], -c2[1]);
+    if (n.flip < 0) turn(g2);
+    shift(g2, c1[0] + n.dx, c1[1] + n.dy);
+    // Turn the whole plate to its smallest bounding box, to fit the bed
+    const pts = groups.flatMap(g => g.tiles.flatMap(t => t.poly));
+    let bestA = Infinity, bestR = 0;
+    for (let d = 0; d < 180; d += 0.5) {
+      const r = d * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of pts) { const u = c * x - sn * y, v = sn * x + c * y; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+      // prefer wide over tall
+      const A = (x1 - x0) * (y1 - y0) + (y1 - y0 > x1 - x0 ? 1e6 : 0);
+      if (A < bestA - 1e-6) { bestA = A; bestR = r; }
+    }
+    const c = Math.cos(bestR), sn = Math.sin(bestR);
+    const R = (T) => [c * T[0] - sn * T[1], sn * T[0] + c * T[1], c * T[2] - sn * T[3], sn * T[2] + c * T[3]];
+    groups.forEach(g => g.tiles.forEach(t => { t.T = R(t.T); t.poly = t.poly.map(([x, y]) => [c * x - sn * y, sn * x + c * y]); }));
+  }
+  // Centre the whole plate on the origin
   const all = groups.flatMap(g => g.tiles.flatMap(t => t.poly));
   const box = [Math.min(...all.map(p => p[0])), Math.min(...all.map(p => p[1])), Math.max(...all.map(p => p[0])), Math.max(...all.map(p => p[1]))];
   const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
@@ -355,7 +429,7 @@ export function printPlate({ gap = 3 } = {}) {
   for (let a = 0; a < polys.length; a++) for (let b = a + 1; b < polys.length; b++) minGap = Math.min(minGap, polyDist(polys[a], polys[b]));
   return {
     tiles: groups.flatMap(g => g.tiles.map(t => ({ variant: g.variant, T: t.T }))),
-    size: [box[2] - box[0], box[3] - box[1]], minGap,
+    size: [box[2] - box[0], box[3] - box[1]], minGap, hull: hullArea(all),
   };
 }
 

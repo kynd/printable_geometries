@@ -18,7 +18,7 @@ Live site: https://kynd.github.io/printable_geometries/
   shown as a second pair of demos on the same page. A third demo (`demos/base-shape-sloped/`) gives both pentagons a curved top
   (edges rise to their midpoints, the surface rises to the centre, zero slope at both ends of each curve; one smooth
   height field with zero slope across every edge, so tiles join smoothly) with sliders and OBJ export.
-  A fourth demo (`demos/base-shape-plate/`) exports a print plate: 4 of each pentagon nested as tiling clusters with a set gap,
+  A fourth demo (`demos/base-shape-plate/`) exports a print plate: 4 of each pentagon nested as tiling clusters with a set gap, the two clusters interlocked (or side by side),
   optionally hollow underneath (45° support-free cavity with a central pillar; about a third less material).
 
 OBJ files are in millimetres, +Z up; every mesh is closed and manifold.

@@ -101,10 +101,10 @@ for (const variant of ['base', 'equilateral']) {
   }
 }
 // Print plate: 8 tiles, every pair at least the gap apart
-{
-  const p = printPlate({ gap: 3 });
+for (const layout of ['nested', 'side']) {
+  const p = printPlate({ gap: 3, layout });
   const ok = p.tiles.length === 8 && p.minGap >= 3 - 1e-6;
   if (!ok) fail = true;
-  console.log(`Print plate: ${p.tiles.length} tiles, ${p.size.map(v => v.toFixed(1)).join(' × ')} mm, min gap ${p.minGap.toFixed(2)} mm, ${ok ? 'ok' : 'FAIL'}`);
+  console.log(`Print plate (${layout}): ${p.tiles.length} tiles, ${p.size.map(v => v.toFixed(1)).join(' × ')} mm, min gap ${p.minGap.toFixed(2)} mm, ${ok ? 'ok' : 'FAIL'}`);
 }
 if (fail) { console.error('Some solids failed checks'); process.exit(1); }

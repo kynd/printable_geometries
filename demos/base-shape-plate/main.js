@@ -12,12 +12,13 @@ const playBtn   = document.getElementById('play-btn');
 const hollowBtn = document.getElementById('hollow-btn');
 const flipBtn   = document.getElementById('flip-btn');
 const ceilSel   = document.getElementById('ceiling-sel');
+const layoutSel = document.getElementById('layout-sel');
 const lblInfo   = document.getElementById('lbl-info');
 const panel     = document.getElementById('params');
 const W = canvas.width, H = canvas.height;
 
 // ── Parameters and sliders ──────────────────────────────────────────────
-const opts = { ...SLOPE_DEFAULTS, hollow: true, gap: 3 };
+const opts = { ...SLOPE_DEFAULTS, hollow: true, gap: 3, layout: 'nested' };
 const SLIDERS = [
   { key: 'thickness',   label: 'Corner height', min: 3, max: 12, step: 0.5, unit: 'mm' },
   { key: 'edgeRise',    label: 'Edge rise',     min: 0, max: 10, step: 0.5, unit: 'mm' },
@@ -101,7 +102,7 @@ function updateGeometry(k) {
 }
 
 function updateLayout() {
-  layout = printPlate({ gap: opts.gap });
+  layout = printPlate({ gap: opts.gap, layout: opts.layout });
   while (tileObjs.length) tilesGroup.remove(tileObjs.pop());
   for (const t of layout.tiles) {
     const outer = new THREE.Group();
@@ -167,6 +168,8 @@ for (const s of SLIDERS) {
 hollowBtn.addEventListener('click', () => { opts.hollow = !opts.hollow; hollowBtn.classList.toggle('active', opts.hollow); rebuild(); });
 ceilSel.value = opts.ceiling;
 ceilSel.addEventListener('change', () => { opts.ceiling = ceilSel.value; rebuild(); });
+layoutSel.value = opts.layout;
+layoutSel.addEventListener('change', () => { opts.layout = layoutSel.value; rebuild({ relayout: true }); });
 flipBtn.addEventListener('click', () => { flipBtn.classList.toggle('active'); applyFlip(); });
 
 // ── Download: all 8 blocks as separate objects in one OBJ ───────────────

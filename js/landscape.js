@@ -118,11 +118,17 @@ export const ease = (u, k) => {
 };
 
 export const SLOPE_DEFAULTS = {
-  thickness: 7,     // height at the corners
-  edgeRise: 2,      // extra height at each edge midpoint
-  centerRise: 5,    // extra height at the centre
-  edgeCurve: 2.5,   // steepness of the edge profile
-  centerCurve: 2.5, // steepness of the rise from the edges to the centre
+  thickness: 5,     // height at the corners
+  edgeRise: 1.5,    // extra height at each edge midpoint
+  centerRise: 3.5,  // extra height at the centre
+  edgeCurve: 1.8,   // steepness of the edge profile
+  centerCurve: 1.2, // steepness of the rise from the edges to the centre
+  hollow: false,    // carve a support-free cavity into the underside
+  wall: 1.6,        // side wall thickness at the bed when hollow
+  roof: 1.6,        // minimum thickness under the top surface when hollow
+  pillar: 3,        // radius of the central support pillar at the bed when hollow (0 = none)
+  ceiling: 'follow', // 'flat': cavity tops out in one flat bridge (one clean bridge, less saving)
+                     // 'follow': ceiling follows the top surface (more saving; with the pillar, bridges stay short)
   edgeSteps: 32,    // samples per edge
   rings: 32,        // rings from edge to centre
 };
@@ -203,16 +209,158 @@ export function buildSloped(pent, opts = {}) {
     if (j === M - 1) triangles.push([top(i, j), top(i + 1, j), top(i, M)]);
     else triangles.push([top(i, j), top(i + 1, j), top(i + 1, j + 1)], [top(i, j), top(i + 1, j + 1), top(i, j + 1)]);
   }
-  // Bottom ring and centre
+  const topTriangles = triangles.length;     // the curved top
   const bot0 = positions.length;
   for (const { p } of bnd) positions.push([p[0], p[1], 0]);
-  const botC = positions.length; positions.push([C[0], C[1], 0]);
+  let cavity = null;
+  if (!o.hollow) {
+    const botC = positions.length; positions.push([C[0], C[1], 0]);
+    for (let i = 0; i < B; i++) triangles.push([botC, bot0 + (i + 1) % B, bot0 + i]);   // bottom, facing −z
+  } else {
+    cavity = carveCavity(pent, o, height, positions, triangles, bot0, B, N, M);
+  }
+  const smoothTriangles = triangles.length;  // top (+ cavity) use smooth shading
   for (let i = 0; i < B; i++) {
     const j = (i + 1) % B;
-    triangles.push([botC, bot0 + j, bot0 + i]);                 // bottom, facing −z
     triangles.push([bot0 + i, bot0 + j, top(j, 0)], [bot0 + i, top(j, 0), top(i, 0)]); // side wall
   }
   const id = `${pent.variant === 'equilateral' ? 'base-shape-equilateral' : 'base-shape'}-sloped`;
-  const topTriangles = B * (2 * M - 1); // triangles[0 .. topTriangles) are the curved top
-  return { id, name: id, positions, triangles, topTriangles, options: o, height: Math.max(...positions.map(p => p[2])) };
+  return { id: o.hollow ? id + '-hollow' : id, name: id, positions, triangles, topTriangles, smoothTriangles, cavity,
+    options: o, height: Math.max(...positions.map(p => p[2])) };
+}
+
+// Hollow underside, printable without supports: the cavity starts at the bed
+// `wall` mm inside the outline and rises at 45° (the usual overhang limit).
+// It stops either at one flat ceiling `roof` mm under the lowest point of the
+// top (ceiling 'flat': a single horizontal bridge, the cleanest to print) or
+// `roof` mm under the top surface everywhere (ceiling 'follow': more saving,
+// but the bridge is curved). A central pillar, also flared at 45°, turns the
+// cavity into a ring so every bridge is short.
+function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M) {
+  const P = pent.points;
+  const lines = P.map((a, i) => {
+    const b = P[(i + 1) % 5], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    const nx = -dy / L, ny = dx / L;                          // inward normal
+    return { px: a[0] + nx * o.wall, py: a[1] + ny * o.wall, dx: dx / L, dy: dy / L, nx, ny };
+  });
+  // Inner outline: intersections of consecutive offset edges
+  const I = P.map((_, i) => {
+    const l1 = lines[(i + 4) % 5], l2 = lines[i];
+    const det = l1.dx * -l2.dy - l1.dy * -l2.dx;
+    const t = ((l2.px - l1.px) * -l2.dy - (l2.py - l1.py) * -l2.dx) / det;
+    return [l1.px + l1.dx * t, l1.py + l1.dy * t];
+  });
+  const Ci = I.reduce((s, p) => [s[0] + p[0] / 5, s[1] + p[1] / 5], [0, 0]);
+  const dIn = (x, y) => Math.min(...lines.map(l => (x - l.px) * l.nx + (y - l.py) * l.ny));
+  const capPts = [], openPts = [];
+  const ceil = (x, y) => {
+    let d = Math.max(0, dIn(x, y));
+    if (o.pillar > 0) d = Math.min(d, Math.max(0, Math.hypot(x - Ci[0], y - Ci[1]) - o.pillar));
+    const cap = o.ceiling === 'follow' ? height(x, y) - o.roof : o.thickness - o.roof;
+    return { z: Math.min(d, cap), capped: cap < d };
+  };
+  const inner = [];
+  for (let e = 0; e < 5; e++) {
+    const a = I[e], b = I[(e + 1) % 5];
+    for (let k = 0; k < N; k++) inner.push([a[0] + (b[0] - a[0]) * k / N, a[1] + (b[1] - a[1]) * k / N]);
+  }
+  const in0 = positions.length;
+  for (const p of inner) positions.push([p[0], p[1], 0]);
+  // Bottom ring between the outline and the inner outline, facing −z
+  for (let i = 0; i < B; i++) {
+    const j = (i + 1) % B;
+    triangles.push([bot0 + i, in0 + i, in0 + j], [bot0 + i, in0 + j, bot0 + j]);
+  }
+  // Cavity ceiling: radial grid from the inner outline (z = 0) to the centre, facing down
+  const ring1 = positions.length;
+  const cv = (i, j) => (j === 0 ? in0 + (i % B) : j === M ? ring1 + B * (M - 1) : ring1 + (j - 1) * B + (i % B));
+  for (let j = 1; j < M; j++) {
+    const s = 1 - j / M;
+    for (const p of inner) {
+      const x = Ci[0] + (p[0] - Ci[0]) * s, y = Ci[1] + (p[1] - Ci[1]) * s, c = ceil(x, y);
+      positions.push([x, y, c.z]);
+      (c.capped ? capPts : openPts).push([x, y]);
+    }
+  }
+  { const c = ceil(Ci[0], Ci[1]); positions.push([Ci[0], Ci[1], c.z]); (c.capped ? capPts : openPts).push(Ci); }
+  for (let j = 0; j < M; j++) for (let i = 0; i < B; i++) {
+    if (j === M - 1) triangles.push([cv(i, j), cv(i, M), cv(i + 1, j)]);
+    else triangles.push([cv(i, j), cv(i + 1, j + 1), cv(i + 1, j)], [cv(i, j), cv(i, j + 1), cv(i + 1, j + 1)]);
+  }
+  // Bridge span: twice the farthest any ceiling point sits from the sloped
+  // (self-supporting) part of the cavity
+  let far = 0;
+  for (let a = 0; a < capPts.length; a += 2) {
+    let near = Infinity;
+    for (let b = 0; b < openPts.length; b += 2) near = Math.min(near, Math.hypot(capPts[a][0] - openPts[b][0], capPts[a][1] - openPts[b][1]));
+    far = Math.max(far, near);
+  }
+  const bridge = capPts.length ? 2 * far : 0;
+  return { inner: I, bridge };
+}
+
+// ── Print plate: 4 of each pentagon, packed as tiling clusters ─────────
+// Each group of four comes from the tiling cluster (so it nests tightly);
+// the tiles are pushed apart from the cluster centre until every pair is at
+// least `gap` mm apart. Returns tiles as { variant, T: [cos, sin, tx, ty] }.
+function polyDist(A, B) {
+  const segPt = (p, a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
+  };
+  const inside = (p, Q) => Q.every((a, i) => { const b = Q[(i + 1) % Q.length]; return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0; });
+  if (A.some(p => inside(p, B)) || B.some(p => inside(p, A))) return 0;
+  let d = Infinity;
+  for (const p of A) for (let i = 0; i < B.length; i++) d = Math.min(d, segPt(p, B[i], B[(i + 1) % B.length]));
+  for (const p of B) for (let i = 0; i < A.length; i++) d = Math.min(d, segPt(p, A[i], A[(i + 1) % A.length]));
+  return d;
+}
+
+function spreadCluster(pent, gap) {
+  const { cluster } = cairoLattice(pent);
+  const polys = (lam) => {
+    const cs = cluster.map(T => applyT(T, [0, 0]));
+    const cc = cs.reduce((s, c) => [s[0] + c[0] / 4, s[1] + c[1] / 4], [0, 0]);
+    return cluster.map((T, k) => {
+      const U = [T[0], T[1], T[2] + (cs[k][0] - cc[0]) * lam, T[3] + (cs[k][1] - cc[1]) * lam];
+      return { T: U, poly: pent.points.map(p => applyT(U, p)) };
+    });
+  };
+  const minGap = (lam) => { const t = polys(lam); let m = Infinity;
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) m = Math.min(m, polyDist(t[a].poly, t[b].poly)); return m; };
+  let lo = 0, hi = 2;
+  for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; if (minGap(mid) >= gap) hi = mid; else lo = mid; }
+  return polys(hi);
+}
+
+export function printPlate({ gap = 3 } = {}) {
+  const groups = ['base', 'equilateral'].map(variant => {
+    const pent = cairoPentagon({ variant });
+    const tiles = spreadCluster(pent, gap);
+    const xs = tiles.flatMap(t => t.poly.map(p => p[0])), ys = tiles.flatMap(t => t.poly.map(p => p[1]));
+    return { variant, pent, tiles, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+  });
+  // Side by side, bottoms aligned, then centre the whole plate on the origin
+  const [g1, g2] = groups;
+  const dx2 = g1.box[2] + gap - g2.box[0], dy2 = g1.box[1] - g2.box[1];
+  const shift = (g, dx, dy) => { g.tiles.forEach(t => { t.T = [t.T[0], t.T[1], t.T[2] + dx, t.T[3] + dy]; t.poly = t.poly.map(p => [p[0] + dx, p[1] + dy]); }); };
+  shift(g2, dx2, dy2);
+  const all = groups.flatMap(g => g.tiles.flatMap(t => t.poly));
+  const box = [Math.min(...all.map(p => p[0])), Math.min(...all.map(p => p[1])), Math.max(...all.map(p => p[0])), Math.max(...all.map(p => p[1]))];
+  const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+  groups.forEach(g => shift(g, -cx, -cy));
+  let minGap = Infinity;
+  const polys = groups.flatMap(g => g.tiles.map(t => t.poly));
+  for (let a = 0; a < polys.length; a++) for (let b = a + 1; b < polys.length; b++) minGap = Math.min(minGap, polyDist(polys[a], polys[b]));
+  return {
+    tiles: groups.flatMap(g => g.tiles.map(t => ({ variant: g.variant, T: t.T }))),
+    size: [box[2] - box[0], box[3] - box[1]], minGap,
+  };
+}
+
+// Place a mesh with a 2D transform [cos, sin, tx, ty] (rotation about z)
+export function transformMesh(mesh, T, id) {
+  return { ...mesh, id: id || mesh.id,
+    positions: mesh.positions.map(([x, y, z]) => [T[0] * x - T[1] * y + T[2], T[1] * x + T[0] * y + T[3], z]) };
 }

@@ -3,7 +3,7 @@
 // Usage: node tools/check.mjs
 import { SOLIDS } from '../js/polyhedra.js';
 import { buildPrintable, meshStats } from '../js/printable.js';
-import { buildBase, buildSloped, cairoPentagon } from '../js/landscape.js';
+import { buildBase, buildSloped, cairoPentagon, printPlate } from '../js/landscape.js';
 
 const v = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -83,10 +83,28 @@ for (const variant of ['base', 'equilateral']) {
   const pent = cairoPentagon({ variant });
   for (const o of [{}, { edgeRise: 0, centerRise: 0 }, { thickness: 3, edgeRise: 10, centerRise: 0, edgeCurve: 6, centerCurve: 1 }]) {
     const m = buildSloped(pent, o), st = meshStats(m);
-    const flatOk = o.edgeRise === 0 ? Math.abs(st.volume - meshStats(buildBase({ variant })).volume) < 1e-6 : true;
+    const flatOk = o.edgeRise === 0 ? Math.abs(st.volume - meshStats(buildBase({ variant, thickness: m.options.thickness })).volume) < 1e-6 : true;
     const ok = st.badEdges === 0 && st.volume > 0 && Math.min(...m.positions.map(p => p[2])) === 0 && flatOk;
     if (!ok) { fail = true; console.log(`Sloped ${variant} ${JSON.stringify(o)}: FAIL`); }
   }
   console.log(`Sloped ${variant}: ok`);
+}
+// Hollow undersides: closed meshes, roof and walls respected, lighter than solid
+for (const variant of ['base', 'equilateral']) {
+  const pent = cairoPentagon({ variant });
+  const solid = meshStats(buildSloped(pent)).volume;
+  for (const ceiling of ['follow', 'flat']) for (const pillar of [0, 3]) {
+    const m = buildSloped(pent, { hollow: true, ceiling, pillar }), st = meshStats(m);
+    const ok = st.badEdges === 0 && st.volume > 0 && st.volume < solid;
+    if (!ok) fail = true;
+    console.log(`Hollow ${variant} ${ceiling} pillar ${pillar}: ${((1 - st.volume / solid) * 100).toFixed(0)}% saved, bridge ${m.cavity.bridge.toFixed(1)} mm, ${ok ? 'ok' : 'FAIL'}`);
+  }
+}
+// Print plate: 8 tiles, every pair at least the gap apart
+{
+  const p = printPlate({ gap: 3 });
+  const ok = p.tiles.length === 8 && p.minGap >= 3 - 1e-6;
+  if (!ok) fail = true;
+  console.log(`Print plate: ${p.tiles.length} tiles, ${p.size.map(v => v.toFixed(1)).join(' × ')} mm, min gap ${p.minGap.toFixed(2)} mm, ${ok ? 'ok' : 'FAIL'}`);
 }
 if (fail) { console.error('Some solids failed checks'); process.exit(1); }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildBase, cairoPatch } from '../../js/landscape.js';
+import { buildBase, cairoPatch, describePentagon, fmtAngle, VARIANTS } from '../../js/landscape.js';
 import { toOBJ } from '../../js/printable.js';
 
 const PLAY_ICON  = '<svg viewBox="0 0 10 12" fill="currentColor" width="14" height="14"><polygon points="1,0 10,6 1,12"/></svg>';
@@ -15,10 +15,13 @@ const labels  = document.getElementById('labels');
 const W = canvas.width, H = canvas.height;
 
 // ── Geometry (mm, Z up) ─────────────────────────────────────────────────
-const base = buildBase({ edge: 25 });
+const params  = new URLSearchParams(location.search);
+const variant = VARIANTS[params.get('variant')] ? params.get('variant') : 'base';
+const base = buildBase({ edge: 25, variant });
 const pent = base.pentagon;
-const short = pent.lengths[2];
-lblInfo.textContent = `edges 25 × 4, ${short.toFixed(2)} × 1 mm · angles 120° 90° 120° 120° 90° · ${base.thickness} mm thick`;
+lblInfo.textContent = `${describePentagon(pent)} · ${base.thickness} mm thick`;
+document.getElementById('lbl-name').textContent = base.name;
+document.title = base.name;
 
 // ── Renderer / scene ────────────────────────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -108,7 +111,7 @@ for (let i = 0; i < n; i++) {
   const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, l = Math.hypot(mx, my);
   anchors.push({ text: `${pent.lengths[i].toFixed(2)} mm`, cls: 'dim', p: [mx + mx / l * 5, my + my / l * 5, t] });
   const l2 = Math.hypot(a[0], a[1]);
-  anchors.push({ text: `${pent.angles[i]}°`, cls: 'dim ang', p: [a[0] - a[0] / l2 * 4.5, a[1] - a[1] / l2 * 4.5, t] });
+  anchors.push({ text: fmtAngle(pent.angles[i]), cls: 'dim ang', p: [a[0] - a[0] / l2 * 4.5, a[1] - a[1] / l2 * 4.5, t] });
 }
 anchors.push({ text: `${base.thickness} mm`, cls: 'dim', p: [P[1][0] * 1.12, P[1][1] * 1.12, t / 2] });
 for (const an of anchors) {
@@ -128,7 +131,7 @@ function placeLabels() {
 // ── Download ────────────────────────────────────────────────────────────
 dlBtn.addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([toOBJ([{ mesh: base }])], { type: 'text/plain' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'base-shape.obj' });
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${base.id}.obj` });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });

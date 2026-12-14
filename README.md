@@ -14,6 +14,8 @@ Live site: https://kynd.github.io/printable_geometries/
 - **Landscape Blocks → Base Shape** (`landscape-blocks/base-shape/`, demo `demos/base-shape/`) — a 7 mm thick pentagonal tile:
   from a 120° point go 25 mm down each side, turn 90°, go 25 mm, join the ends (18.30 mm). It is the Cairo tiling pentagon;
   the demo previews a 16-tile patch. A second demo (`demos/base-shape-tiling/`) draws the tiling from above, black lines on white.
+  Both demos take `?variant=equilateral` for the equilateral version (all edges 25 mm; angles 131.4°, 90°, 114.3°, 114.3°, 90°),
+  shown as a second pair of demos on the same page.
 
 OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 

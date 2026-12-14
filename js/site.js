@@ -6,7 +6,8 @@ const NAV = [
     subLinks: [{ label: 'Platonic and Archimedean solids', href: '#platonic-archimedean' }] },
   { section: 'Landscape Blocks' },
   { label: 'Base Shape', href: 'landscape-blocks/base-shape/', slug: 'landscape-blocks/base-shape',
-    subLinks: [{ label: 'Pentagon base', href: '#pentagon-base' }, { label: 'Tiling', href: '#tiling' }] },
+    subLinks: [{ label: 'Pentagon base', href: '#pentagon-base' }, { label: 'Tiling', href: '#tiling' },
+      { label: 'Equilateral base', href: '#equilateral-base' }, { label: 'Equilateral tiling', href: '#equilateral-tiling' }] },
 ];
 
 const root = document.body.dataset.root || '';

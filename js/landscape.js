@@ -1,27 +1,62 @@
 // Landscape blocks: flat prisms (units: mm, Z up, lying on z = 0).
 
-// Pentagon with interior angles A=120°, B=90°, C=120°, D=120°, E=90°.
-// These angles force BC + CD = √3·AB (with AB = EA, BC = DE), so the five
-// edges cannot all be equal. Keeping AB = BC = DE = EA = edge gives
-// CD = (√3 − 1)·edge — the Cairo tiling pentagon.
-export function cairoPentagon({ edge = 25 } = {}) {
-  const short = (Math.sqrt(3) - 1) * edge;
-  const names = ['A', 'B', 'C', 'D', 'E'];
-  const lengths = [edge, edge, short, edge, edge];      // AB, BC, CD, DE, EA
-  const turns = [90, 60, 60, 90, 60];                    // exterior turn at B, C, D, E, A
-  let pts = [[0, 0]], d = 0;
+// Cairo-type pentagons, corners A (apex), B, C, D, E counter-clockwise,
+// with 90° at B and E and AB = BC = DE = EA = edge.
+//  variant 'base':        A = C = D = 120°. These angles force BC + CD = √3·AB,
+//                         so CD = (√3 − 1)·edge (18.30 mm for 25 mm).
+//  variant 'equilateral': all five edges equal; then A ≈ 131.41°, C = D ≈ 114.30°.
+// Both tile the plane (Cairo tiling) by quarter turns about B and E.
+function walkPentagon(lengths, apex) {
+  const c = (360 - apex) / 2, turns = [90, 180 - c, 180 - c, 90]; // exterior turns at B, C, D, E
+  const pts = [[0, 0]]; let d = 0;
   for (let i = 0; i < 4; i++) {
     const p = pts[i], r = d * Math.PI / 180;
     pts.push([p[0] + lengths[i] * Math.cos(r), p[1] + lengths[i] * Math.sin(r)]);
     d += turns[i];
   }
+  return pts;
+}
+
+export const VARIANTS = {
+  base:        { id: 'base-shape',             name: 'Base Shape' },
+  equilateral: { id: 'base-shape-equilateral', name: 'Equilateral Base Shape' },
+};
+
+export function cairoPentagon({ edge = 25, variant = 'base' } = {}) {
+  let apex = 120, walk = [edge, edge, (Math.sqrt(3) - 1) * edge, edge]; // AB, BC, CD, DE
+  if (variant === 'equilateral') {
+    walk = [edge, edge, edge, edge];
+    // Solve the apex angle so the closing edge EA also equals `edge`
+    let lo = 100, hi = 170;
+    for (let k = 0; k < 200; k++) {
+      const m = (lo + hi) / 2, e = walkPentagon(walk, m)[4];
+      if (Math.hypot(e[0], e[1]) > edge) lo = m; else hi = m;
+    }
+    apex = (lo + hi) / 2;
+  }
+  // Walk A→B→C→D→E; E→A closes the outline
+  let pts = walkPentagon(walk, apex);
   // Centre on the centroid and point corner A along +y
   const c = pts.reduce((s, p) => [s[0] + p[0] / 5, s[1] + p[1] / 5], [0, 0]);
   pts = pts.map(p => [p[0] - c[0], p[1] - c[1]]);
   const rot = Math.PI / 2 - Math.atan2(pts[0][1], pts[0][0]);
   const cs = Math.cos(rot), sn = Math.sin(rot);
   pts = pts.map(([x, y]) => [x * cs - y * sn, x * sn + y * cs]);
-  return { points: pts, names, lengths, angles: [120, 90, 120, 120, 90] };
+  const lengths = pts.map((q, i) => { const r = pts[(i + 1) % 5]; return Math.hypot(r[0] - q[0], r[1] - q[1]); });
+  const angles = pts.map((q, i) => {
+    const p = pts[(i + 4) % 5], r = pts[(i + 1) % 5];
+    const u = [p[0] - q[0], p[1] - q[1]], w = [r[0] - q[0], r[1] - q[1]];
+    return Math.acos((u[0] * w[0] + u[1] * w[1]) / Math.hypot(...u) / Math.hypot(...w)) * 180 / Math.PI;
+  });
+  return { points: pts, names: ['A', 'B', 'C', 'D', 'E'], lengths, angles, variant };
+}
+
+// Short text descriptions used by the demos
+export const fmtAngle = (a) => `${Math.round(a * 10) / 10}°`;
+export function describePentagon(pent) {
+  const L = pent.lengths, allEq = L.every(l => Math.abs(l - L[0]) < 1e-6);
+  const edges = allEq ? `edges ${+L[0].toFixed(2)} mm × 5` : `edges ${+L[0].toFixed(2)} × 4, ${L[2].toFixed(2)} × 1 mm`;
+  return `${edges} · angles ${pent.angles.map(fmtAngle).join(' ')}`;
 }
 
 // Extrude a convex CCW polygon into a closed prism of the given thickness.
@@ -40,9 +75,9 @@ export function buildPrism(points, thickness, { id = 'prism', name = 'Prism' } =
   return { id, name, positions, triangles };
 }
 
-export function buildBase({ edge = 25, thickness = 7 } = {}) {
-  const pent = cairoPentagon({ edge });
-  return { ...buildPrism(pent.points, thickness, { id: 'base-shape', name: 'Base Shape' }), pentagon: pent, thickness };
+export function buildBase({ edge = 25, thickness = 7, variant = 'base' } = {}) {
+  const pent = cairoPentagon({ edge, variant });
+  return { ...buildPrism(pent.points, thickness, VARIANTS[variant]), pentagon: pent, thickness };
 }
 
 export const applyT = (T, [x, y]) => [T[0] * x - T[1] * y + T[2], T[1] * x + T[0] * y + T[3]];

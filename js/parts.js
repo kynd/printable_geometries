@@ -209,20 +209,21 @@ export function buildPart(id, { seed = 1, supportFree = true } = {}) {
       zs: [0, Z, ...range(Z + 0.2, Z + 2.2, 0.2)], apex: Z + 2.4, segs: 32, supportFree,
       r: (a, z) => peg(z) ? PEG.r : 3.2 * Math.sqrt(Math.max(0.05, 1 - Math.pow((z - Z) / 2.4, 2))),
     });
+    // three blades, a third of a turn apart, of different lengths, each curling outward
     const blades = [];
-    const n = 9;
+    const n = 3;
     for (let i = 0; i < n; i++) {
-      const a = 2 * Math.PI * (i + 0.4 * N.n2(i, 1.3)) / n;
-      const rr = i === 0 ? 0 : 1.2 + 1.3 * ((i * 0.618) % 1);
-      const L = 5 + 4 * ((i * 0.37 + 0.2) % 1);
-      const lean = 0.35 + 0.3 * ((i * 0.53) % 1);           // up to ~40° from vertical at the tip
+      const a = 2 * Math.PI * (i + 0.15 * N.n2(i, 1.3)) / n;
+      const rr = 0.9;
+      const L = [9.5, 7.5, 6][i];
+      const lean = [0.3, 0.5, 0.6][i];                     // up to ~35° from vertical at the tip
       const path = [];
       for (let s = 0; s <= 8; s++) {
         const t = s / 8, tilt = lean * t * t;
         const out = L * (lean * t * t * t / 3) + rr;        // curls outward
         path.push([out * Math.cos(a), out * Math.sin(a), Z + 1.2 + L * t * Math.cos(tilt)]);
       }
-      blades.push(blade(path, 0.7));
+      blades.push(blade(path, 0.95));
     }
     mesh = merge([base, ...blades]);
   } else if (id.startsWith('rock')) {

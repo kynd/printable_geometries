@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { cairoPentagon, buildSloped, printPlate, transformMesh, SLOPE_DEFAULTS } from '../../js/landscape.js';
+import { PIN_DEFAULTS } from '../../js/pins.js';
 import { toOBJ, meshStats } from '../../js/printable.js';
 
 const PLAY_ICON  = '<svg viewBox="0 0 10 12" fill="currentColor" width="14" height="14"><polygon points="1,0 10,6 1,12"/></svg>';
@@ -10,6 +11,7 @@ const PLA_DENSITY = 1.24; // g/cm³
 const canvas    = document.getElementById('canvas');
 const playBtn   = document.getElementById('play-btn');
 const hollowBtn = document.getElementById('hollow-btn');
+const pinsBtn   = document.getElementById('pins-btn');
 const flipBtn   = document.getElementById('flip-btn');
 const ceilSel   = document.getElementById('ceiling-sel');
 const layoutSel = document.getElementById('layout-sel');
@@ -18,7 +20,7 @@ const panel     = document.getElementById('params');
 const W = canvas.width, H = canvas.height;
 
 // ── Parameters and sliders ──────────────────────────────────────────────
-const opts = { ...SLOPE_DEFAULTS, hollow: true, gap: 3, layout: 'nested' };
+const opts = { ...SLOPE_DEFAULTS, hollow: true, pins: true, gap: 3, layout: 'nested' };
 const SLIDERS = [
   { key: 'thickness',   label: 'Corner height', min: 3, max: 12, step: 0.5, unit: 'mm' },
   { key: 'edgeRise',    label: 'Edge rise',     min: 0, max: 10, step: 0.5, unit: 'mm' },
@@ -102,7 +104,9 @@ function updateGeometry(k) {
 }
 
 function updateLayout() {
-  layout = printPlate({ gap: opts.gap, layout: opts.layout });
+  // pins stand out of the sides: keep them at least 1 mm off the neighbouring block
+  const gap = opts.pins ? Math.max(opts.gap, PIN_DEFAULTS.radius + 1) : opts.gap;
+  layout = printPlate({ gap, layout: opts.layout });
   while (tileObjs.length) tilesGroup.remove(tileObjs.pop());
   for (const t of layout.tiles) {
     const outer = new THREE.Group();
@@ -129,7 +133,7 @@ function updateInfo() {
   for (const v of ['base', 'equilateral']) {
     const k = kinds[v];
     vol += 4 * meshStats(k.mesh).volume;
-    solidVol += 4 * meshStats(buildSloped(k.pent, { ...opts, hollow: false })).volume;
+    solidVol += 4 * meshStats(buildSloped(k.pent, { ...opts, hollow: false })).volume;   // same pins, no cavity
     if (k.mesh.cavity) bridge = Math.max(bridge, k.mesh.cavity.bridge);
   }
   const grams = vol / 1000 * PLA_DENSITY;
@@ -165,6 +169,7 @@ for (const s of SLIDERS) {
     rebuild({ relayout: s.key === 'gap' });
   });
 }
+pinsBtn.addEventListener('click', () => { opts.pins = !opts.pins; pinsBtn.classList.toggle('active', opts.pins); rebuild({ relayout: true }); });
 hollowBtn.addEventListener('click', () => { opts.hollow = !opts.hollow; hollowBtn.classList.toggle('active', opts.hollow); rebuild(); });
 ceilSel.value = opts.ceiling;
 ceilSel.addEventListener('change', () => { opts.ceiling = ceilSel.value; rebuild(); });
@@ -181,7 +186,7 @@ document.getElementById('dl-plate').addEventListener('click', () => {
     return { mesh: transformMesh(k.mesh, t.T, `${k.mesh.id}-${counts[t.variant]}`) };
   });
   const url = URL.createObjectURL(new Blob([toOBJ(items)], { type: 'text/plain' }));
-  const name = `plate-base-shapes-4x2${opts.hollow ? '-hollow' : ''}.obj`;
+  const name = `plate-base-shapes-4x2${opts.pins ? '-pins' : ''}${opts.hollow ? '-hollow' : ''}.obj`;
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

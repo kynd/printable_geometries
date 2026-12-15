@@ -21,6 +21,11 @@ Live site: https://kynd.github.io/printable_geometries/
   A fourth demo (`demos/base-shape-plate/`) exports a print plate: 4 of each pentagon nested as tiling clusters with a set gap, the two clusters interlocked (or side by side),
   optionally hollow underneath (45° support-free cavity with a central pillar; about a third less material).
 
+- **Alignment pins** (`demos/base-shape-pins/`, top view `demos/base-shape-pins-top/`, on the Base Shape page) — on every
+  side, at the bottom, a ⌀3 mm pin (2 mm + dome) 4 mm right of the midpoint and a matching socket 4 mm left of it,
+  0.2 mm larger all round with a chamfered mouth (slip fit for FDM, e.g. Bambu Lab P2S). Neighbours see a shared side
+  the other way round, so pins meet sockets. Used by default on the print plate and the terrains (`js/pins.js`).
+
 - **Landscape Blocks → terrains** (`landscape-blocks/{plane,lake,dune,hill,mountain}/`, one shared demo `demos/terrain/?kind=…`) —
   terrain tiles on both pentagons that keep the sloped Base Shape's edges exactly (same heights, zero slope across every edge),
   so any terrain tile joins any other. The terrain is added inside, faded in from the edges, and shaped with seeded noise
@@ -49,6 +54,7 @@ js/landscape.js            landscape blocks: base shape, prism extrusion, Cairo 
 js/terrain.js              terrain tiles (plane, lake + water, dune, hill, mountain) on the sloped base
 js/parts.js                pegged parts for the terrain sockets
 js/noise.js                seeded Perlin noise, fractal and ridged sums
+js/pins.js                 alignment pins and sockets on the block sides (walls, bottom, cavity)
 js/demo-common.js          shared scene / slider / download helpers for the terrain demos
 js/vendor/                 Delaunator (ISC) and robust-predicates (Unlicense), used to mesh the terrain tops
 js/site.js                 shared topbar + collapsible sidebar navigation (edit NAV here)

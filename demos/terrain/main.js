@@ -41,6 +41,7 @@ barSep(bar);
 const seedBtn = barButton(bar, 'New shape');
 const holesBtn = hasParts ? barButton(bar, 'Holes', { active: opts.holes }) : null;
 const extrasBtn = (hasParts || hasWater) ? barButton(bar, hasWater ? 'Show water' : 'Show parts', { active: showExtras }) : null;
+const pinsBtn = barButton(bar, 'Alignment pins', { active: opts.pins });
 const hollowBtn = barButton(bar, 'Hollow underside', { active: opts.hollow });
 const flipBtn = barButton(bar, 'Show underside');
 barSpacer(bar);
@@ -161,6 +162,7 @@ function rebuild() {
 seedBtn.addEventListener('click', () => { opts.seed += 1; rebuild(); });
 holesBtn?.addEventListener('click', () => { opts.holes = !opts.holes; holesBtn.classList.toggle('active', opts.holes); rebuild(); });
 extrasBtn?.addEventListener('click', () => { showExtras = !showExtras; extrasBtn.classList.toggle('active', showExtras); rebuild(); });
+pinsBtn.addEventListener('click', () => { opts.pins = !opts.pins; pinsBtn.classList.toggle('active', opts.pins); rebuild(); });
 hollowBtn.addEventListener('click', () => { opts.hollow = !opts.hollow; hollowBtn.classList.toggle('active', opts.hollow); rebuild(); });
 flipBtn.addEventListener('click', () => { flipBtn.classList.toggle('active'); applyFlip(); });
 

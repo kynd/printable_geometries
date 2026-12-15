@@ -1,4 +1,5 @@
 // Landscape blocks: flat prisms (units: mm, Z up, lying on z = 0).
+import { closeWithPins, PIN_DEFAULTS } from './pins.js';
 
 // Cairo-type pentagons, corners A (apex), B, C, D, E counter-clockwise,
 // with 90° at B and E and AB = BC = DE = EA = edge.
@@ -210,6 +211,15 @@ export function buildSloped(pent, opts = {}) {
     else triangles.push([top(i, j), top(i + 1, j), top(i + 1, j + 1)], [top(i, j), top(i + 1, j + 1), top(i, j + 1)]);
   }
   const topTriangles = triangles.length;     // the curved top
+  const id = `${pent.variant === 'equilateral' ? 'base-shape-equilateral' : 'base-shape'}-sloped`
+    + (o.pins ? '-pins' : '') + (o.hollow ? '-hollow' : '');
+  if (o.pins) {
+    // walls with alignment pins and sockets (js/pins.js)
+    const pinOpts = { ...PIN_DEFAULTS, ...(o.pins === true ? {} : o.pins) };
+    const r = closeWithPins(pent, o, height, positions, triangles, i => top(i, 0), N, M, pinOpts);
+    return { id, name: id, positions, triangles, topTriangles, smoothTriangles: r.smoothTriangles, cavity: r.cavity,
+      options: o, pins: pinOpts, height: Math.max(...positions.map(p => p[2])) };
+  }
   const bot0 = positions.length;
   for (const { p } of bnd) positions.push([p[0], p[1], 0]);
   let cavity = null;
@@ -224,8 +234,7 @@ export function buildSloped(pent, opts = {}) {
     const j = (i + 1) % B;
     triangles.push([bot0 + i, bot0 + j, top(j, 0)], [bot0 + i, top(j, 0), top(i, 0)]); // side wall
   }
-  const id = `${pent.variant === 'equilateral' ? 'base-shape-equilateral' : 'base-shape'}-sloped`;
-  return { id: o.hollow ? id + '-hollow' : id, name: id, positions, triangles, topTriangles, smoothTriangles, cavity,
+  return { id, name: id, positions, triangles, topTriangles, smoothTriangles, cavity,
     options: o, height: Math.max(...positions.map(p => p[2])) };
 }
 
@@ -236,7 +245,9 @@ export function buildSloped(pent, opts = {}) {
 // `roof` mm under the top surface everywhere (ceiling 'follow': more saving,
 // but the bridge is curved). A central pillar, also flared at 45°, turns the
 // cavity into a ring so every bridge is short.
-export function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M) {
+// `custom.inner(I)` may supply the inner outline (z = 0) from the inset corners I;
+// with `custom.ring === false` the bottom ring is left to the caller.
+export function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M, custom = {}) {
   const P = pent.points;
   const lines = P.map((a, i) => {
     const b = P[(i + 1) % 5], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
@@ -262,18 +273,20 @@ export function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M
     if (cap < 1.2) cap = 0;          // a cavity lower than this isn't worth bridging: leave it solid
     return { z: Math.min(d, cap), capped: cap < d && cap > 0 };   // at cap 0 the "ceiling" is just the bed
   };
-  const inner = [];
-  for (let e = 0; e < 5; e++) {
+  let inner = [];
+  if (custom.inner) inner = custom.inner(I);
+  else for (let e = 0; e < 5; e++) {
     const a = I[e], b = I[(e + 1) % 5];
     for (let k = 0; k < N; k++) inner.push([a[0] + (b[0] - a[0]) * k / N, a[1] + (b[1] - a[1]) * k / N]);
   }
   const in0 = positions.length;
   for (const p of inner) positions.push([p[0], p[1], 0]);
   // Bottom ring between the outline and the inner outline, facing −z
-  for (let i = 0; i < B; i++) {
+  if (custom.ring !== false) for (let i = 0; i < B; i++) {
     const j = (i + 1) % B;
     triangles.push([bot0 + i, in0 + i, in0 + j], [bot0 + i, in0 + j, bot0 + j]);
   }
+  B = inner.length;                // the ceiling grid follows the inner outline
   // Cavity ceiling: radial grid from the inner outline (z = 0) to the centre, facing down
   const ring1 = positions.length;
   const cv = (i, j) => (j === 0 ? in0 + (i % B) : j === M ? ring1 + B * (M - 1) : ring1 + (j - 1) * B + (i % B));
@@ -299,7 +312,7 @@ export function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M
     far = Math.max(far, near);
   }
   const bridge = capPts.length ? 2 * far : 0;
-  return { inner: I, bridge };
+  return { inner: I, bridge, in0, innerCount: inner.length };
 }
 
 // ── Print plate: 4 of each pentagon, packed as tiling clusters ─────────

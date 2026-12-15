@@ -11,6 +11,7 @@
 import Delaunator from './vendor/delaunator.js';
 import { SLOPE_DEFAULTS, slopeField, edgeHeight, ease, carveCavity } from './landscape.js';
 import { makeNoise } from './noise.js';
+import { closeWithPins, PIN_DEFAULTS } from './pins.js';
 
 export const HOLE = { r: 2, depth: 4 };      // sockets for the optional parts
 
@@ -148,7 +149,7 @@ export function terrainDefaults(kind) {
   const k = TERRAINS[kind];
   return {
     ...SLOPE_DEFAULTS, hollow: true, pillar: k.pillar ?? SLOPE_DEFAULTS.pillar,
-    holes: !!k.holesDefault, seed: 1,
+    holes: !!k.holesDefault, seed: 1, pins: true,
     ...Object.fromEntries(k.params.map(p => [p.key, p.value])),
   };
 }
@@ -227,10 +228,17 @@ export function buildTerrain(pent, kind, opts = {}) {
   }
   const topTriangles = triangles.length;
 
+  let cavity = null, smoothTriangles;
+  if (o.pins) {
+    // walls with alignment pins and sockets, bottom and cavity (js/pins.js)
+    const pillars = holes.map(c => ({ x: c[0], y: c[1], r: HOLE.r + o.wall }));
+    const r = closeWithPins(pent, { ...o, pillars }, height, positions, triangles, i => i, N, Math.round(1.3 * N),
+      { ...PIN_DEFAULTS, ...(o.pins === true ? {} : o.pins) });
+    cavity = r.cavity; smoothTriangles = r.smoothTriangles;
+  } else {
   // Bottom (flat, or the support-free cavity), then the walls
   const bot0 = positions.length;
   for (let i = 0; i < B; i++) positions.push([pts[i][0], pts[i][1], 0]);
-  let cavity = null;
   if (!o.hollow) {
     const C = centroid(P), botC = positions.length;
     positions.push([C[0], C[1], 0]);
@@ -239,10 +247,11 @@ export function buildTerrain(pent, kind, opts = {}) {
     const pillars = holes.map(c => ({ x: c[0], y: c[1], r: HOLE.r + o.wall }));
     cavity = carveCavity(pent, { ...o, pillars }, height, positions, triangles, bot0, B, N, Math.round(1.3 * N));
   }
-  const smoothTriangles = triangles.length;
+  smoothTriangles = triangles.length;
   for (let i = 0; i < B; i++) {
     const j = (i + 1) % B;
     triangles.push([bot0 + i, bot0 + j, j], [bot0 + i, j, i]);
+  }
   }
   // Holes: vertical wall from the rim to a flat floor HOLE.depth below the rim's centre
   const sockets = [];
@@ -259,7 +268,7 @@ export function buildTerrain(pent, kind, opts = {}) {
     sockets.push({ x: c[0], y: c[1], floor: zf, top: height(c[0], c[1]) });
   });
   const v = pent.variant === 'equilateral' ? '-equilateral' : '';
-  const id = `${kind}${v}-${o.seed}${o.hollow ? '-hollow' : ''}`;
+  const id = `${kind}${v}-${o.seed}${o.pins ? '-pins' : ''}${o.hollow ? '-hollow' : ''}`;
   return { id, name: `${TERRAINS[kind].name}${v ? ' (equilateral)' : ''}`, positions, triangles, topTriangles, smoothTriangles,
     cavity, sockets, options: o, height: Math.max(...positions.map(p => p[2])), field: F };
 }

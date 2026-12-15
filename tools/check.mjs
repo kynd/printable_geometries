@@ -6,6 +6,7 @@ import { buildPrintable, meshStats } from '../js/printable.js';
 import { buildBase, buildSloped, cairoPentagon, printPlate, slopeField, SLOPE_DEFAULTS } from '../js/landscape.js';
 import { TERRAINS, buildTerrain, buildWater, terrainField, HOLE } from '../js/terrain.js';
 import { PARTS, buildPart } from '../js/parts.js';
+import { PIN_DEFAULTS, sideFeatures } from '../js/pins.js';
 
 const v = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -173,4 +174,46 @@ for (const p of PARTS) for (const supportFree of [true, false]) {
   if (!ok) fail = true;
   console.log(`Part ${p.id}${supportFree ? '' : ' (with supports)'}: ${m.height.toFixed(1)} mm tall, worst overhang ${worst.toFixed(0)}°, ${ok ? 'ok' : 'FAIL'}`);
 }
+// Alignment pins: closed; volume changes by five half pins minus five half
+// sockets; each socket's dome stays under the top surface
+for (const variant of ['equilateral', 'base']) for (const hollow of [false, true]) for (const pins of [{}, { clearance: 0, chamfer: 0 }, { radius: 2, offset: 5 }]) {
+  const pent = cairoPentagon({ variant });
+  const pin = { ...PIN_DEFAULTS, ...pins };
+  const m = buildSloped(pent, { hollow, pins: pin });
+  const st = meshStats(m);
+  let ok = st.badEdges === 0 && st.volume > 0;
+  if (!hollow) {
+    const plain = meshStats(buildSloped(pent, {})).volume;
+    const half = (r, h) => (Math.PI * r * r * h + 2 / 3 * Math.PI * r ** 3) / 2;
+    const R = pin.radius + pin.clearance, H = pin.height + pin.clearance, c = pin.chamfer;
+    const ch = (Math.PI * c / 3 * ((R + c) ** 2 + (R + c) * R + R * R) - Math.PI * R * R * c) / 2;
+    const want = 5 * (half(pin.radius, pin.height) - half(R, H) - ch);
+    if (Math.abs(st.volume - plain - want) > Math.abs(want) * 0.05 + 0.5) ok = false;
+  }
+  // roof over each socket
+  const h = slopeField(pent, SLOPE_DEFAULTS);
+  let roof = Infinity;
+  pent.points.forEach((a, e) => {
+    const b = pent.points[(e + 1) % 5], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const sk = sideFeatures(L, pin)[0], u = sk.uc / L;
+    roof = Math.min(roof, h(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u) - sk.apex);
+  });
+  if (roof < 1) ok = false;
+  if (!ok) fail = true;
+  console.log(`Pins ${variant}${hollow ? ' hollow' : ''} ${JSON.stringify(pins)}: ${(st.volume / 1000).toFixed(2)} cm³, roof over socket ${roof.toFixed(2)} mm${m.cavity ? `, bridge ${m.cavity.bridge.toFixed(1)} mm` : ''}, ${ok ? 'ok' : 'FAIL'}`);
+}
+// Terrain sockets (holes) keep clear of the pin sockets
+for (const variant of ['equilateral', 'base']) for (const kind of ['plane', 'hill']) for (const seed of [1, 2, 3]) {
+  const pent = cairoPentagon({ variant });
+  const { holes } = terrainField(pent, kind, { seed });
+  let d = Infinity;
+  pent.points.forEach((a, e) => {
+    const b = pent.points[(e + 1) % 5], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const sk = sideFeatures(L, PIN_DEFAULTS)[0], u = sk.uc / L, c = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    for (const q of holes) d = Math.min(d, Math.hypot(q[0] - c[0], q[1] - c[1]) - HOLE.r - sk.rings[0][0]);
+  });
+  const ok = d >= 1;
+  if (!ok) { fail = true; console.log(`Holes vs pin sockets ${kind} ${variant} seed ${seed}: ${d.toFixed(2)} mm, FAIL`); }
+}
+console.log('Holes vs pin sockets: checked');
 if (fail) { console.error('Some solids failed checks'); process.exit(1); }

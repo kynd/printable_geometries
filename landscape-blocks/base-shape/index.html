@@ -174,6 +174,70 @@
       </div>
     </section>
 
+    <div class="monologue">
+      <p>The equilateral pentagon, with a pin and a socket on every side so neighbouring blocks line up.</p>
+    </div>
+
+    <section class="demo-section" id="alignment-pins">
+      <div class="demo-header">
+        <h2>Alignment pins</h2>
+        <a href="../../demos/base-shape-pins/index.html" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/base-shape-pins/index.html?embedded" title="Alignment Pins Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          Look at any side from the front. At the bottom, <strong>4&nbsp;mm</strong> right of the middle, stands a
+          <strong>pin</strong>: a cylinder of <strong>3&nbsp;mm</strong> diameter, <strong>2&nbsp;mm</strong> tall, with a
+          hemispherical top (3.5&nbsp;mm in all). Its axis lies on the side's face, so half of it sticks out.
+          The same distance left of the middle is a <strong>socket</strong> of the same shape, cut half into the block.
+          A neighbouring block sees the shared side from the other direction, so its pin meets this block's socket
+          and the other way round. Each side holds the next block in place both along the side and across it.
+          The rule is the same on every side and every block, so it works for any arrangement of the tiling.
+        </p>
+        <p>
+          <strong>Fit.</strong> The socket is <strong>0.2&nbsp;mm</strong> larger than the pin all round, so
+          <strong>⌀3.4&nbsp;mm</strong>, and 0.2&nbsp;mm taller. That is a slip fit for a well-tuned FDM printer
+          with a 0.4&nbsp;mm nozzle, such as the Bambu Lab P2S: walls come out about 0.05–0.1&nbsp;mm off
+          their nominal size, and two such parts still slide together without force. The first layers spread a little
+          on the bed ("elephant's foot"), which would narrow the socket exactly where the pin enters, so the
+          socket's mouth is widened by a <strong>0.4&nbsp;mm</strong> 45° chamfer. The socket's dome is its ceiling.
+          It is a half-dome, so it prints without supports, and the hollow underside keeps a full wall around every socket.
+        </p>
+        <p>
+          <em>Pull apart</em> spreads four blocks of the tiling so you can see the pins line up with the sockets.
+          <em>Four together</em> switches to a single block. The sliders change the pin and the fit. The OBJ is one block
+          with the current settings. The terrain blocks and the print plate use the same pins by default.
+        </p>
+        <div class="page-note">
+          <p>
+            Print a pair first. If they bind, raise <em>Clearance</em> to 0.25–0.3&nbsp;mm. If they rattle, lower it to
+            0.15&nbsp;mm. Bambu Studio's elephant-foot compensation (on by default) and the chamfer together
+            usually cover the first layer.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="demo-section" id="pins-top-view">
+      <div class="demo-header">
+        <h2>Pins from above</h2>
+        <a href="../../demos/base-shape-pins-top/index.html" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/base-shape-pins-top/index.html?embedded" title="Alignment Pins Top View" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          A cut 1&nbsp;mm above the bed. On the left is the whole block: pins stand out and sockets cut in, with the
+          sizes marked on the front side. On the right is one joint, enlarged, with block A's pin in block B's socket
+          and B's pin in A's. The white ring is the 0.2&nbsp;mm clearance. The dashed circles are the wider mouths
+          of the sockets at the bed.
+        </p>
+      </div>
+    </section>
+
     <footer class="page-footer">
       <div class="footer-license">
         Code: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.

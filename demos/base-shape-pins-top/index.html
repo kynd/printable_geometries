@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alignment Pins — Top View</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400&family=Google+Sans+Code:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles/demo-ui.css" />
+  <style>
+    html, body { display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fff; }
+    .canvas-wrap { background: #fff; }
+    #view { display: block; width: 1920px; height: 1080px; }
+    #view path, #view line, #view circle { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+    #view text { font-family: 'Google Sans Code', monospace; fill: #000; }
+    #view .t-ui { font-family: Sora, sans-serif; }
+    .shape-label { background: #fff; padding: 8px 12px; margin: -8px -12px; }
+    .shape-label-name { color: rgba(0,0,0,0.85); }
+    .shape-label-fn { color: rgba(0,0,0,0.45); }
+  </style>
+</head>
+<body>
+  <div class="canvas-wrap">
+    <svg id="view" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="overlay">
+      <div class="shape-label">
+        <span class="shape-label-name" id="lbl-name">Alignment pins — top view</span>
+        <span class="shape-label-fn" id="lbl-info"></span>
+      </div>
+    </div>
+  </div>
+  <script>
+    if (new URLSearchParams(location.search).has('embedded')) {
+      const v = document.getElementById('view'), wrap = v.closest('.canvas-wrap');
+      v.style.width = '960px'; v.style.height = '540px';
+      wrap.style.width = '960px'; wrap.style.height = '540px';
+    }
+  </script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

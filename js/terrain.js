@@ -56,11 +56,11 @@ export const TERRAINS = {
   lake: {
     name: 'Basin / Lake',
     params: [
-      P_('depth', 'Depth', 2, 9, 0.5, 6.5),
+      P_('depth', 'Depth', 2, 9, 0.5, 7),
       P_('size', 'Size', 8, 17, 0.5, 13),
       P_('wobble', 'Shore wobble', 0, 6, 0.5, 2),
       P_('roughness', 'Roughness', 0, 2, 0.1, 0.3),
-      P_('level', 'Water level', 3, 5, 0.1, 4.6),
+      P_('level', 'Water level', 3, 4.7, 0.1, 4.7),
     ],
     shape: (o, N) => {
       const c = [N.n2(3.1, 7.7) * 2, N.n2(5.3, 1.9) * 2];
@@ -292,9 +292,10 @@ export function buildTerrain(pent, kind, opts = {}) {
 
 // ── Water for the lake ──────────────────────────────────────────────────
 // A separate insert: flat on top at the water level, and underneath the
-// shape of the basin (lifted by `clearance` so it drops in). Its edge is cut
-// where it would be thinner than `edge` mm. `placed` is where it sits in the
-// lake; `print` is the same piece turned over, flat side down on the bed.
+// shape of the basin (lifted by `clearance` so it drops in). Near the shore
+// it follows the bank up and tapers to a thin edge right at the shoreline, so
+// it meets the land like water does, with no wall. `placed` is where it sits
+// in the lake; `print` is the same piece turned over, flat side down on the bed.
 export function buildWater(pent, opts = {}, { clearance = 0.3, edge = 0.8 } = {}) {
   const F = terrainField(pent, 'lake', opts);
   const { height, ins, o } = F;
@@ -311,20 +312,28 @@ export function buildWater(pent, opts = {}, { clearance = 0.3, edge = 0.8 } = {}
   }
   if (lo.z >= cut) return null;                          // basin too shallow for water
   // Shoreline: walk out from the deepest point along rays to the first crossing
-  const NR = 160, ring = [];
-  for (let k = 0; k < NR; k++) {
-    const a = 2 * Math.PI * k / NR, dx = Math.cos(a), dy = Math.sin(a);
+  // ring: where the insert is `edge` thick; shore: where the water meets the bank
+  const NR = 160, ring = [], shore = [];
+  const cross = (dx, dy, zc) => {
     let r0 = 0, r1 = 0;
     for (let r = 0.25; r < 40; r += 0.25) {
       const x = lo.x + dx * r, y = lo.y + dy * r;
-      if (ins.edgeDist(x, y) <= 0.5 || height(x, y) >= cut) { r1 = r; break; }
+      if (ins.edgeDist(x, y) <= 0.5 || height(x, y) >= zc) { r1 = r; break; }
       r0 = r;
     }
     for (let it = 0; it < 30; it++) {
       const m = (r0 + r1) / 2, x = lo.x + dx * m, y = lo.y + dy * m;
-      if (ins.edgeDist(x, y) <= 0.5 || height(x, y) >= cut) r1 = m; else r0 = m;
+      if (ins.edgeDist(x, y) <= 0.5 || height(x, y) >= zc) r1 = m; else r0 = m;
     }
+    return r0;
+  };
+  const rays = [];
+  for (let k = 0; k < NR; k++) {
+    const a = 2 * Math.PI * k / NR, dx = Math.cos(a), dy = Math.sin(a);
+    const r0 = cross(dx, dy, cut), r1 = Math.max(r0, cross(dx, dy, L - clearance));
+    rays.push({ dx, dy, r0, r1 });
     ring.push([lo.x + dx * r0, lo.y + dy * r0]);
+    shore.push([lo.x + dx * r1, lo.y + dy * r1]);
   }
   // Inside points
   const segDist = (p) => {
@@ -363,23 +372,47 @@ export function buildWater(pent, opts = {}, { clearance = 0.3, edge = 0.8 } = {}
     if (Math.abs(area) < 1e-12) continue;
     tris.push(area > 0 ? [a, b, c] : [a, c, b]);
   }
-  const n = pts.length;
+  // Bank strip: K rings from `ring` (k = 0) out to the shoreline (k = K).
+  // On top they are flat at the water level; underneath they follow the bank,
+  // and at the shoreline top and bottom meet in a thin edge.
+  const K = 5, n = pts.length;
+  const bottomZ = (x, y) => Math.min(L - 0.05, height(x, y) + clearance);
   const positions = [
     ...pts.map(p => [p[0], p[1], L]),                                          // top (water surface)
     ...pts.map((p, i) => [p[0], p[1], i < NR ? cut + clearance : height(p[0], p[1]) + clearance]),
   ];
+  const tRing = [[...Array(NR).keys()]], bRing = [[...Array(NR).keys()].map(i => n + i)];
+  for (let k = 1; k <= K; k++) {
+    const t = [], b = [];
+    rays.forEach(({ dx, dy, r0, r1 }) => {
+      const r = r0 + (r1 - r0) * k / K, x = lo.x + dx * r, y = lo.y + dy * r;
+      positions.push([x, y, L]); t.push(positions.length - 1);
+      if (k === K) b.push(positions.length - 1);                                // the thin edge: shared
+      else { positions.push([x, y, Math.max(cut + clearance, bottomZ(x, y))]); b.push(positions.length - 1); }
+    });
+    tRing.push(t); bRing.push(b);
+  }
   const triangles = [];
+  // orient by the z of the normal: +1 faces up, -1 down
+  const facing = (tri, sgn) => {
+    const [A, B, C] = tri.map(i => positions[i]);
+    const nz = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
+    triangles.push(nz * sgn >= 0 ? tri : [tri[0], tri[2], tri[1]]);
+  };
   for (const [a, b, c] of tris) triangles.push([a, b, c]);                  // top faces up
+  for (let k = 1; k <= K; k++) for (let i = 0; i < NR; i++) {
+    const j = (i + 1) % NR, A = tRing[k - 1], B = tRing[k];
+    facing([A[i], A[j], B[j]], 1); facing([A[i], B[j], B[i]], 1);
+  }
   const topTriangles = triangles.length;
   for (const [a, b, c] of tris) triangles.push([n + a, n + c, n + b]);      // bottom faces down
-  const smoothTriangles = triangles.length;
-  // Ring is counter-clockwise: wall faces outward
-  for (let i = 0; i < NR; i++) {
-    const j = (i + 1) % NR;
-    triangles.push([n + i, n + j, j], [n + i, j, i]);
+  for (let k = 1; k <= K; k++) for (let i = 0; i < NR; i++) {
+    const j = (i + 1) % NR, A = bRing[k - 1], B = bRing[k];
+    facing([A[i], A[j], B[j]], -1); facing([A[i], B[j], B[i]], -1);
   }
+  const smoothTriangles = triangles.length;
   const placed = { id: `lake-water-${o.seed}`, name: 'Water', positions, triangles, topTriangles, smoothTriangles, level: L };
   // For printing: turned over about the x axis so the flat water surface is on the bed
   const print = { ...placed, positions: positions.map(([x, y, z]) => [x, -y, L - z]) };
-  return { placed, print, level: L, area: Math.abs(ring.reduce((s, p, i) => s + p[0] * ring[(i + 1) % NR][1] - ring[(i + 1) % NR][0] * p[1], 0)) / 2 };
+  return { placed, print, level: L, area: Math.abs(shore.reduce((s, p, i) => s + p[0] * shore[(i + 1) % NR][1] - shore[(i + 1) % NR][0] * p[1], 0)) / 2 };
 }

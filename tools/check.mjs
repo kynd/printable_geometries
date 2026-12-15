@@ -5,7 +5,7 @@ import { SOLIDS } from '../js/polyhedra.js';
 import { buildPrintable, meshStats } from '../js/printable.js';
 import { buildBase, buildSloped, cairoPentagon, printPlate, testPair, slopeField, SLOPE_DEFAULTS } from '../js/landscape.js';
 import { TERRAINS, buildTerrain, buildWater, terrainField, HOLE } from '../js/terrain.js';
-import { PARTS, buildPart, TREE_STYLES } from '../js/parts.js';
+import { PARTS, buildPart } from '../js/parts.js';
 import { PIN_DEFAULTS, sideFeatures } from '../js/pins.js';
 
 const v = {
@@ -165,9 +165,8 @@ for (const variant of ['equilateral']) {
   }
 }
 // Parts: closed; support-free ones have no overhang steeper than 45° (grass blades start inside the mound)
-const partCases = PARTS.flatMap(p => p.id.startsWith('round-tree') ? TREE_STYLES.map(s => ({ ...p, style: s.id })) : [p]);
-for (const p of partCases) for (const supportFree of [true, false]) for (const seed of p.style ? [1, 2, 3] : [1]) {
-  const m = buildPart(p.id, { seed, supportFree, style: p.style });
+for (const p of PARTS) for (const supportFree of [true, false]) for (const seed of p.id.startsWith('round-tree') ? [1, 2, 3] : [1]) {
+  const m = buildPart(p.id, { seed, supportFree });
   const st = meshStats(m);
   let worst = 0;
   if (p.id !== 'grass') for (const [a, b, c] of m.triangles) {
@@ -180,7 +179,7 @@ for (const p of partCases) for (const supportFree of [true, false]) for (const s
   }
   const ok = st.badEdges === 0 && st.volume > 0 && (!supportFree || worst <= 46);
   if (!ok) fail = true;
-  console.log(`Part ${p.id}${p.style ? ` [${p.style}, seed ${seed}]` : ''}${supportFree ? '' : ' (with supports)'}: ${m.height.toFixed(1)} mm tall, worst overhang ${worst.toFixed(0)}°, ${ok ? 'ok' : 'FAIL'}`);
+  console.log(`Part ${p.id}${seed > 1 ? ` (seed ${seed})` : ''}${supportFree ? '' : ' (with supports)'}: ${m.height.toFixed(1)} mm tall, worst overhang ${worst.toFixed(0)}°, ${ok ? 'ok' : 'FAIL'}`);
 }
 // Alignment pins: closed; volume changes by five half pins minus five half
 // sockets; each socket's dome stays under the top surface

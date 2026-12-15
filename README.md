@@ -31,7 +31,7 @@ Live site: https://kynd.github.io/printable_geometries/
   terrain tiles on both pentagons that keep the sloped Base Shape's edges exactly (same heights, zero slope across every edge),
   so any terrain tile joins any other. The terrain is added inside, faded in from the edges, and shaped with seeded noise
   (`New shape` draws new noise). All can be hollow underneath, as on the print plate.
-  - **Plane** — the base surface with three ⌀2.8 mm × 4 mm sockets spread 16 mm apart and 8 mm from the edge, so parts up to ⌀15 mm never touch.
+  - **Plane** — the base surface with three ⌀3.4 mm × 4 mm sockets spread 16 mm apart and 8 mm from the edge, so parts up to ⌀15 mm never touch.
   - **Basin / Lake** — a smooth bowl with a softly uneven shore, plus a separate water insert: flat on top at the water level, the basin's
     shape underneath (0.3 mm clearance), downloaded upside down to print flat side down.
   - **Dune / Ocean** — a few long, smooth skewed waves that read as dunes or sea.
@@ -40,8 +40,8 @@ Live site: https://kynd.github.io/printable_geometries/
     (tall or short, the same shapes as the round trees, shown glowing; `demos/terrain-parts/?set=smoke`).
   - **High Mountain** — a big low-poly peak: pyramids of flat faces meeting in sharp ridges, ridged noise on the lower slopes, and a curved foot at the edges.
   - `?example` shows the sockets planted with parts, or the lake filled with water.
-- **Terrain parts** (`demos/terrain-parts/`, on the Plane page) — round trees, pines (tall and short), grass and rocks
-  (small and large) on ⌀2.4 mm × 3.5 mm pegs for the ⌀2.8 mm sockets, printed peg-down; optionally limited to 45° overhangs.
+- **Terrain parts** (`demos/terrain-parts/`, on the Plane page) — round trees (a big round head on a stem, lumpier towards the bottom), pines (tall and short), grass and rocks
+  (small and large) on ⌀3 mm × 3.5 mm pegs for the ⌀3.4 mm sockets (the same sizes as the alignment pins and their sockets), printed peg-down; optionally limited to 45° overhangs.
 
 OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 

@@ -1,4 +1,4 @@
-// Optional parts that plug into the terrain sockets (⌀2.8 mm, 4 mm deep).
+// Optional parts that plug into the terrain sockets (⌀3.4 mm, 4 mm deep; pegs ⌀3 mm, the same as the alignment pins).
 // Every part stands on a peg slightly narrower than the socket and is printed
 // peg-down, as it stands. With `supportFree` the undersides are limited to 45°
 // overhangs, so nothing needs supports (canopies become teardrops, pine cones
@@ -8,17 +8,6 @@ import { HOLE } from './terrain.js';
 
 export const PEG = { r: HOLE.r - 0.2, len: HOLE.depth - 0.5 };   // 0.2 mm clearance; stops short of the floor
 
-// Shapes for the round trees (and the smoke, which uses the same shapes).
-// 'classic' is the original ball on a thin stem; the others grow smoothly out of
-// a thicker stem and are lumpier towards the bottom.
-export const TREE_STYLES = [
-  { id: 'classic',  name: 'Classic (current)' },
-  { id: 'teardrop', name: 'A · Teardrop' },
-  { id: 'billows',  name: 'B · Billows' },
-  { id: 'plume',    name: 'C · Plume' },
-  { id: 'cluster',  name: 'D · Cluster' },
-];
-export const TREE_STYLE_DEFAULT = 'classic';
 // widest any part may be (radius): the plane's sockets are at least 2× this apart
 export const TREE_MAX_R = 7.6;
 
@@ -140,40 +129,20 @@ const blob = (z, c, R, h, low = 1) => {
   return Math.abs(v) < 1 ? R * Math.sqrt(1 - v * v) : 0;
 };
 
-// Profiles: stem radius, height above the socket and the outline r(t) for t
-// = height above the terrain; `lumps` is the noise strength at the bottom and top
-const STYLE_PROFILES = {
-  teardrop: (tall) => {
-    const H = tall ? 24 : 13, R = tall ? 6 : 7.6, rs = 1.7;
-    const c = H - (tall ? 7 : 4.6), h = H - c;
-    return { H, rs, lumps: [0.3, 0.05], k: 3, prof: (t) => blob(t, c, R, h, tall ? 2.6 : 1.6) };
-  },
-  billows: (tall) => {
-    const H = tall ? 24 : 13, rs = 1.7;
-    const B = tall ? [[9, 5.6, 4.2], [14.5, 5.2, 4], [19.5, 3.9, 4.5]] : [[6, 5.4, 3], [9.4, 7.6, 3.6]];   // [centre, radius, half-height]
-    return { H, rs, lumps: [0.2, 0.08], k: 2.2,
-      prof: (t) => B.reduce((r, [c, R, h]) => smax(r, blob(t, c, R, h), 1.6), 0) };
-  },
-  plume: (tall) => {
-    // billows that grow bigger as they rise, under a round head
-    const H = tall ? 25 : 13, rs = 1.6;
-    const B = tall ? [[6.5, 3.2, 2.6], [10.5, 4.3, 3], [15, 5.4, 3.4], [20.2, 6.1, 4.8]]
-                   : [[4.6, 3.8, 2.4], [8.8, 7.6, 4.2]];
-    return { H, rs, lumps: [0.14, 0.06], k: 2.2,
-      prof: (t) => B.reduce((r, [c, R, h]) => smax(r, blob(t, c, R, h), 1.4), 0) };
-  },
-  cluster: (tall) => {
-    // one big round head; the bottom breaks up into big soft lumps
-    const H = tall ? 23 : 12.5, R = tall ? 6.4 : 7.8, rs = 1.8;
-    const c = H - (tall ? 7 : 4.8), h = H - c;
-    return { H, rs, lumps: [0.4, 0.06], k: 3, coarse: true, prof: (t) => blob(t, c, R, h, tall ? 1.7 : 1.4) };
-  },
+// The round tree (and smoke) outline: one big round head on a stem, its lower
+// half breaking up into big soft lumps. H = height above the terrain, rs = stem
+// radius, lumps = noise strength at the bottom and at the top, k = how softly
+// the stem flows into the head, prof(t) = radius at height t.
+const roundTreeProfile = (tall) => {
+  const H = tall ? 23 : 12.5, R = tall ? 6.4 : 7.8, rs = 1.8;
+  const c = H - (tall ? 7 : 4.8), h = H - c;
+  return { H, rs, lumps: [0.4, 0.06], k: 3, prof: (t) => blob(t, c, R, h, tall ? 1.7 : 1.4) };
 };
 
-export function buildPart(id, { seed = 1, supportFree = true, style = TREE_STYLE_DEFAULT } = {}) {
+export function buildPart(id, { seed = 1, supportFree = true } = {}) {
   const alias = PARTS.find(p => p.id === id)?.as;
   if (alias) {
-    const m = buildPart(alias, { seed, supportFree, style });
+    const m = buildPart(alias, { seed, supportFree });
     return { ...m, id: `${id}-${seed}`, name: PARTS.find(p => p.id === id).name };
   }
   const N = makeNoise(seed * 31 + id.length);
@@ -181,9 +150,9 @@ export function buildPart(id, { seed = 1, supportFree = true, style = TREE_STYLE
   const peg = (z) => z <= Z + 1e-9;
   let mesh, flat = false;
 
-  if (id.startsWith('round-tree') && style !== 'classic') {
+  if (id.startsWith('round-tree')) {
     const tall = id.endsWith('tall');
-    const P = STYLE_PROFILES[style](tall);
+    const P = roundTreeProfile(tall);
     const z0 = Z + 0.3, top = z0 + P.H;
     const zs = [0, Z, ...range(z0, top - 1.5, 0.3)];
     for (let i = 1; i < 14; i++) zs.push(top - 1.5 * Math.pow(1 - i / 14, 2));
@@ -199,7 +168,7 @@ export function buildPart(id, { seed = 1, supportFree = true, style = TREE_STYLE
         // lumps: strong and smaller towards the bottom, faint at the top; none on the bare stem
         const on = smoothstep(P.rs + 0.3, P.rs + 2.5, r);
         const low = Math.pow(1 - u, 0.8);
-        const f1 = P.coarse ? 0.8 : 0.7, f2 = P.coarse ? 1.3 : 1.7;
+        const f1 = 0.8, f2 = 1.3;
         const n = 0.75 * N.n3(Math.cos(a) * f1, Math.sin(a) * f1, z / 6.5)
                 + 0.8 * low * N.n3(Math.cos(a) * f2 + 4, Math.sin(a) * f2, z / 2.8 + 9);
         const amp = lt + (lb - lt) * low;
@@ -208,24 +177,6 @@ export function buildPart(id, { seed = 1, supportFree = true, style = TREE_STYLE
       },
       ox: (z) => peg(z) ? 0 : 0.3 * N.n2(z / 12, 1.5) * smoothstep(Z, Z + 6, z),
       oy: (z) => peg(z) ? 0 : 0.3 * N.n2(z / 12, 7.5) * smoothstep(Z, Z + 6, z),
-    });
-  } else if (id.startsWith('round-tree')) {
-    const tall = id.endsWith('tall');
-    const trunk = tall ? 5 : 3, Rc = tall ? 6 : 7.2, Hc = tall ? 9.5 : 5.6;   // visible trunk; canopy radius, half-height
-    const zc = Z + trunk + Hc * 0.85, top = zc + Hc;
-    const zs = [0, Z, ...range(Z + 0.3, top - 0.25, 0.4)];
-    mesh = lathe({
-      zs, apex: top + 0.15 * Hc * N.n2(4, 4), segs: 48, supportFree,
-      r: (a, z) => {
-        if (peg(z)) return PEG.r;
-        const v = (z - zc) / Hc;
-        const canopy = Math.abs(v) < 1 ? Rc * Math.sqrt(1 - v * v) : 0;
-        // a few soft, broad lumps
-        const bump = 1 + 0.13 * N.n3(Math.cos(a) * 0.7, Math.sin(a) * 0.7, z / 9);
-        return Math.max(PEG.r * 0.95, smin(canopy * bump, TREE_MAX_R - 0.3, 1.5));
-      },
-      ox: (z) => peg(z) ? 0 : (supportFree ? 0.2 : 0.5) * N.n2(z / 12, 1.5) * Math.min(1, (z - Z) / 4),   // a slight lean
-      oy: (z) => peg(z) ? 0 : (supportFree ? 0.2 : 0.5) * N.n2(z / 12, 7.5) * Math.min(1, (z - Z) / 4),
     });
   } else if (id.startsWith('pine')) {
     // a stack of plain cones: two for the tall pine, one for the short

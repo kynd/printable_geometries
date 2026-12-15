@@ -15,9 +15,9 @@ const GAP = 5;                   // between the things on the plate
 // seeds as the basins in the green set, so each insert fits its basin.
 const BLOCK_SEEDS = [3, 5, 7, 9];
 // Waves are the dune terrain with their own seeds, so they differ from the yellow set's dunes
-const WAVE_SEEDS = { blue: [11, 13], white: [15, 17] };
+const WAVE_SEEDS = { blue: [11, 13, 19, 21], white: [15, 17] };
 
-// item: [what, id, count, seeds (optional)]
+// item: [what, id, count, seeds (optional), terrain options (optional)]
 // The trees in a set: one of each, round and conic (pine), tall and short
 const TREES = [['part', 'round-tree-tall', 1], ['part', 'round-tree-short', 1], ['part', 'pine-tall', 1], ['part', 'pine-short', 1]];
 export const SETS = [
@@ -30,8 +30,8 @@ export const SETS = [
     items: [['block', 'plane', 2], ['block', 'hill', 2], ['block', 'dune', 2],
       ...TREES, ['part', 'grass', 2]] },
   { id: 'blue', name: 'Blue set', color: 0x4a86d0,
-    note: 'Ocean waves, and the water inserts for the green set’s basins.',
-    items: [['block', 'dune', 2, WAVE_SEEDS.blue], ['water', 'lake', 2]] },
+    note: 'Ocean waves, calm sea (plain bases), and the water inserts for the green set’s basins.',
+    items: [['block', 'dune', 4, WAVE_SEEDS.blue], ['block', 'plane', 2, BLOCK_SEEDS, { holes: false }], ['water', 'lake', 2]] },
   { id: 'white', name: 'White set', color: 0xf0f0f0,
     note: 'Snow plains, white-capped waves, snowy mountains, snowy trees (the round ones double as smoke) and rocks.',
     items: [['block', 'plane', 2], ['block', 'dune', 2, WAVE_SEEDS.white], ['block', 'mountain', 2],
@@ -54,10 +54,10 @@ export function buildSet(id) {
   const set = SETS.find(s => s.id === id);
   const pent = cairoPentagon();
   const blocks = [], loose = [];
-  for (const [what, key, count, seeds = BLOCK_SEEDS] of set.items) for (let k = 0; k < count; k++) {
+  for (const [what, key, count, seeds = BLOCK_SEEDS, extra = {}] of set.items) for (let k = 0; k < count; k++) {
     if (what === 'block') {
       const seed = seeds[k];
-      blocks.push(buildTerrain(pent, key, { seed }));
+      blocks.push(buildTerrain(pent, key, { seed, ...extra }));
     } else if (what === 'water') {
       loose.push({ mesh: buildWater(pent, { seed: BLOCK_SEEDS[k] }).print, kind: 'water' });
     } else {

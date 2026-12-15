@@ -81,14 +81,10 @@ const semi = (cx, r, dir) => [...Array(33)].map((_, m) => {      // from cx − 
   return [cx + r * Math.cos(ph), dir * r * Math.sin(ph)];
 });
 const [sk, pn] = sideFeatures(25, p);
-const rPin = radiusAt(pn, Z), rSock = radiusAt(sk, Z), rBase = pn.rings[0][0];
+const rPin = radiusAt(pn, Z), rSock = radiusAt(sk, Z);
 // A below the joint, B above (B sees the side the other way round)
 path([[-W, 0], ...semi(-off, rSock, -1), ...semi(off, rPin, 1), [W, 0], [W, -H], [-W, -H]].map(toR), 'fill="#e4e4e4" stroke="#000" stroke-width="1.6"');
 path([[-W, 0], ...semi(-off, rPin, -1), ...semi(off, rSock, 1), [W, 0], [W, H], [-W, H]].map(toR), 'fill="#f6f6f6" stroke="#000" stroke-width="1.6"');
-// the pins' narrower base at the bed (chamfer), dashed
-for (const [cx, dir] of [[-off, -1], [off, 1]]) {
-  path([...semi(cx, rBase, dir)].map(toR), 'fill="none" stroke="#888" stroke-width="1" stroke-dasharray="5 4"');
-}
 text(toR([W - 0.3, -H + 0.5]), 'block A', 'class="t-ui" font-size="16" text-anchor="end"');
 text(toR([W - 0.3, H - 0.8]), 'block B', 'class="t-ui" font-size="16" text-anchor="end"');
 // labels with leaders
@@ -104,7 +100,6 @@ lab([off - rSock * c45, rSock * c45], [-W + 0.4, 2.9], `socket of B ⌀${(2 * Rs
 lab([off - rPin * 0.35, rPin * 0.6], [-W + 0.4, 2.2], `pin of A ⌀${f2(2 * p.radius)}`);
 lab([off + (rPin + rSock) / 2 * c45, -0.05 + (rPin + rSock) / 2 * c45], [off - 1.2, -1.4], `${p.clearance.toFixed(2)} clearance all round`);
 lab([-off + rPin * c45, -rPin * c45], [-off + 2.4, -2.4], 'pin of B in socket of A');
-lab([-off - rBase * c45 * 0.9, -rBase * c45 * 0.9], [-W + 0.4, -3.1], `pin's base at the bed ⌀${(2 * rBase).toFixed(1)} (dashed)`);
 text([O2[0], 90], `One joint between two blocks, enlarged ×${(S2 / S1).toFixed(1)}`, 'text-anchor="middle" class="t-ui" font-size="20"');
 svg.innerHTML = el.join('');
 

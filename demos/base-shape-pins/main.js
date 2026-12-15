@@ -40,7 +40,6 @@ const SPECS = [
   { key: 'radius',    label: 'Pin radius', min: 1, max: 2, step: 0.1, unit: 'mm' },
   { key: 'height',    label: 'Pin height', min: 1, max: 2.2, step: 0.1, unit: 'mm' },
   { key: 'clearance', label: 'Clearance',  min: 0.05, max: 0.4, step: 0.05, unit: 'mm' },
-  { key: 'chamfer',   label: 'Base chamfer', min: 0.1, max: 0.6, step: 0.05, unit: 'mm' },
   { key: 'explode',   label: 'Pull apart', min: 0, max: 15, step: 0.5, unit: 'mm' },
 ];
 const ui = sliders(document.getElementById('params'), SPECS, opts, (s) => s.key === 'explode' ? place() : rebuild());
@@ -90,7 +89,7 @@ function rebuild() {
   requestAnimationFrame(() => {
     pending = false;
     pent = cairoPentagon({ variant });
-    const pins = { radius: opts.radius, height: opts.height, clearance: opts.clearance, chamfer: opts.chamfer, socketTop: topSel.value };
+    const pins = { radius: opts.radius, height: opts.height, clearance: opts.clearance, socketTop: topSel.value };
     mesh = buildSloped(pent, { ...opts, pins });
     meshGeometry(mesh, mesh.smoothTriangles, geo);
     place();

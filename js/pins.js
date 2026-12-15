@@ -7,8 +7,8 @@
 // and the socket is cut half into it. Two blocks meeting on a side see it from
 // opposite directions, so each pin lands in the other block's socket.
 //
-// Pin: a cylinder `height` mm tall with a hemispherical top, radius `radius`,
-// narrowed at 45° for its first `chamfer` mm (against elephant's foot).
+// Pin: a straight cylinder `height` mm tall with a hemispherical top, radius
+// `radius`. (Elephant's foot at its base is left to the slicer's compensation.)
 // Socket: the pin grown by `clearance` all round, with `headroom` more space
 // on top. Its top (`socketTop`) is
 //   'round'   a dome. Only its cap, ⌀ 1.41·r (2.4 mm at the defaults), is
@@ -23,7 +23,6 @@ export const PIN_DEFAULTS = {
   radius: 1.5,        // pin radius (⌀3 mm)
   height: 2,          // straight part of the pin, below the dome
   clearance: 0.2,     // socket is this much larger, radially and on top (FDM slip fit, e.g. Bambu Lab P2S, 0.4 mm nozzle)
-  chamfer: 0.3,       // the pin narrows by this much at the bed (45°)
   socketTop: 'round', // 'round' | 'flat' | 'pointed'
   headroom: 0.2,      // extra space over the pin in a round or flat socket, for sag
   segments: 16,       // around the half circle
@@ -36,7 +35,7 @@ export const PIN_DEFAULTS = {
 // midpoint (pin of one block ↔ socket of the other) puts u0 half the
 // clearance right of the middle.
 export function sideFeatures(L, p = PIN_DEFAULTS) {
-  const R = p.radius, H = p.height, ch = Math.max(0.1, Math.min(p.chamfer, H - 0.1, R - 0.2));
+  const R = p.radius, H = p.height;
   const Rs = R + p.clearance, Hs = H + p.clearance;
   const u0 = L / 2 + (Rs - R) / 2;
   const K = p.domeRings;
@@ -62,13 +61,13 @@ export function sideFeatures(L, p = PIN_DEFAULTS) {
   }
   const socket = {
     kind: 'socket', uc: u0 - Rs, out: -1,
-    // rings 1 and 2 (z = ch, z = H) of the socket's pin-side edge are shared with the pin
-    rings: [[Rs, 0], [Rs, ch], [Rs, H], [Rs, zd], ...top], apex,
+    // rings 0 and 1 (z = 0, z = H) of the socket's pin-side edge are shared with the pin
+    rings: [[Rs, 0], [Rs, H], [Rs, zd], ...top], apex,
     zd, bridge: p.socketTop === 'pointed' ? 0 : 2 * Rs * Math.SQRT1_2,   // width of the part steeper than 45°
   };
   const pin = {
     kind: 'pin', uc: u0 + R, out: 1,
-    rings: [[R - ch, 0], [R, ch], [R, H], ...dome], apex: H + R,
+    rings: [[R, 0], [R, H], ...dome], apex: H + R,
   };
   return [socket, pin];       // in order along the side
 }
@@ -160,7 +159,7 @@ export function closeWithPins(pent, o, height, positions, triangles, topIndex, N
     };
     const shared = f.kind === 'pin' ? sd.feats[0].grid : null;     // the socket, built just before
     f.grid = f.rings.map(([r, z], j) => [...Array(S + 1)].map((_, m) => {
-      if (shared && m === S && (j === 1 || j === 2)) return shared[j][0];   // the line where they touch
+      if (shared && m === S && j <= 1) return shared[j][0];   // the line where they touch
       positions.push(at(r, Math.PI * m / S, z));
       return positions.length - 1;
     }));
@@ -191,7 +190,7 @@ export function closeWithPins(pent, o, height, positions, triangles, topIndex, N
   // Bottom outline of each side, from corner a towards b (corner b excluded)
   const outline = sides.map((sd, e) => {
     const ids = [corner0 + e];
-    for (const f of sd.feats) for (let m = S; m >= 0; m--) ids.push(f.grid[0][m]);
+    for (const f of sd.feats) for (let m = S; m >= 0; m--) if (f.grid[0][m] !== ids[ids.length - 1]) ids.push(f.grid[0][m]);
     return ids;
   });
 
@@ -251,13 +250,11 @@ export function closeWithPins(pent, o, height, positions, triangles, topIndex, N
     const ids = [corner0 + e];
     for (let j = 0; j < sk.rings.length; j++) ids.push(sk.grid[j][S]);        // up the socket's far edge
     ids.push(sk.apexIdx);
-    for (let j = sk.rings.length - 1; j >= 2; j--) ids.push(sk.grid[j][0]);   // down to where the pin's dome starts
-    for (let j = 3; j < pn.rings.length; j++) ids.push(pn.grid[j][S]);        // over the pin's dome
+    for (let j = sk.rings.length - 1; j >= 1; j--) ids.push(sk.grid[j][0]);   // down to where the pin's dome starts
+    for (let j = 2; j < pn.rings.length; j++) ids.push(pn.grid[j][S]);        // over the pin's dome
     ids.push(pn.apexIdx);
     for (let j = pn.rings.length - 1; j >= 0; j--) ids.push(pn.grid[j][0]);   // down the pin's far edge
     ids.push(corner0 + (e + 1) % 5);
-    // the small triangle of wall left under the pin's chamfer, next to the socket
-    pushFacing(triangles, positions, [[sk.grid[0][0], pn.grid[0][S], sk.grid[1][0]]], [sd.nOut[0], sd.nOut[1], 0]);
     ids.push(topIndex(((e + 1) % 5) * N));
     for (let s = N - 1; s >= 0; s--) ids.push(topIndex(e * N + s));
     const uz = ids.map(i => {

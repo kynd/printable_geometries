@@ -176,7 +176,7 @@ for (const p of PARTS) for (const supportFree of [true, false]) {
 }
 // Alignment pins: closed; volume changes by five half pins minus five half
 // sockets; each socket's dome stays under the top surface
-for (const variant of ['equilateral', 'base']) for (const hollow of [false, true]) for (const pins of [{}, { clearance: 0.1, chamfer: 0.1 }, { radius: 1.8, clearance: 0.25 }, { socketTop: 'flat' }, { socketTop: 'pointed' }, { socketTop: 'pointed', radius: 1.8, clearance: 0.25 }]) {
+for (const variant of ['equilateral', 'base']) for (const hollow of [false, true]) for (const pins of [{}, { clearance: 0.1 }, { radius: 1, height: 1.2 }, { radius: 1.8, clearance: 0.25 }, { socketTop: 'flat' }, { socketTop: 'pointed' }, { socketTop: 'pointed', radius: 1.8, clearance: 0.25 }]) {
   const pent = cairoPentagon({ variant });
   const pin = { ...PIN_DEFAULTS, ...pins };
   const m = buildSloped(pent, { hollow, pins: pin });
@@ -184,10 +184,10 @@ for (const variant of ['equilateral', 'base']) for (const hollow of [false, true
   let ok = st.badEdges === 0 && st.volume > 0;
   if (!hollow) {
     const plain = meshStats(buildSloped(pent, {})).volume;
-    // half a pin (45° base chamfer, cylinder, hemisphere) minus half a socket (cylinder, then a 45° cone,
+    // half a pin (cylinder, hemisphere) minus half a socket (cylinder, then a 45° cone,
     // a hemisphere, or a sphere segment up to 45°)
-    const r = pin.radius, h = pin.height, c = pin.chamfer, Rs = r + pin.clearance, zd = sideFeatures(25, pin)[0].zd;
-    const pinV = Math.PI * c / 3 * ((r - c) ** 2 + (r - c) * r + r * r) + Math.PI * r * r * (h - c) + 2 / 3 * Math.PI * r ** 3;
+    const r = pin.radius, h = pin.height, Rs = r + pin.clearance, zd = sideFeatures(25, pin)[0].zd;
+    const pinV = Math.PI * r * r * h + 2 / 3 * Math.PI * r ** 3;
     const hs = Rs * Math.SQRT1_2;
     const sockV = Math.PI * Rs * Rs * zd + (pin.socketTop === 'pointed' ? Math.PI * Rs ** 3 / 3
       : pin.socketTop === 'flat' ? Math.PI * (Rs * Rs * hs - hs ** 3 / 3) : 2 / 3 * Math.PI * Rs ** 3);

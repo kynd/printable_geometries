@@ -22,7 +22,7 @@ Live site: https://kynd.github.io/printable_geometries/
   optionally hollow underneath (45° support-free cavity with a central pillar; about a third less material).
 
 - **Alignment pins** (`demos/base-shape-pins/`, top view `demos/base-shape-pins-top/`, on the Base Shape page) — on every
-  side, at the bottom, a ⌀3 mm pin (2 mm + dome, 45° chamfer at its base) just right of the midpoint, touching a socket
+  side, at the bottom, a ⌀3 mm pin (2 mm + dome) just right of the midpoint, touching a socket
   just left of it that is 0.2 mm larger all round (slip fit for FDM, e.g. Bambu Lab P2S). The socket has a round top
   with 0.2 mm headroom; only a 2.4 mm cap of it is steeper than 45°, a span printed as a bridge, so no supports
   (also available: round with a flat ceiling, or a 45° cone). Neighbours see a shared side the other way round, so pins meet sockets. Used by default on the print plate and the terrains (`js/pins.js`).

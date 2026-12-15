@@ -200,11 +200,10 @@
         </p>
         <p>
           <strong>Fit.</strong> The socket is <strong>0.2&nbsp;mm</strong> larger than the pin all round, so
-          <strong>⌀3.4&nbsp;mm</strong>, and 0.2&nbsp;mm taller. That is a slip fit for a well-tuned FDM printer
+          <strong>⌀3.4&nbsp;mm</strong>, and 0.4&nbsp;mm taller. That is a slip fit for a well-tuned FDM printer
           with a 0.4&nbsp;mm nozzle, such as the Bambu Lab P2S: walls come out about 0.05–0.1&nbsp;mm off
-          their nominal size, and two such parts still slide together without force. The first layers spread a little
-          on the bed ("elephant's foot"), so the pin narrows by <strong>0.3&nbsp;mm</strong> at 45° for its first
-          0.3&nbsp;mm. That clears both its own squashed base and the slightly squashed mouth of the socket.
+          their nominal size, and two such parts still slide together without force. The pin is a plain cylinder right down to the bed. The first layers spread a little there ("elephant's
+          foot"), which Bambu Studio's elephant-foot compensation (on by default) trims away.
         </p>
         <p>
           <strong>No supports.</strong> The socket has a <strong>round top</strong>, like the pin's dome, with
@@ -212,7 +211,7 @@
           holding up, and on a ⌀3.4&nbsp;mm socket that is a circle only <strong>2.4&nbsp;mm</strong> across.
           The printer bridges a span that small cleanly; if it sags a little, the headroom keeps it off the pin.
           Everything else on the pin and the socket is vertical or overhangs by 45° at most: the pin's dome faces
-          up and its base chamfer is 45°. The menu in the demo has two other tops. <em>Round, flat-topped</em> follows
+          up. The menu in the demo has two other tops. <em>Round, flat-topped</em> follows
           the dome up to 45° and then has a flat 2.4&nbsp;mm ceiling, which is a textbook bridge.
           <em>Pointed</em> is a 45° cone (a pointed arch from the side), the only one with nothing steeper than 45°.
           The check run on every deploy confirms all three.
@@ -225,9 +224,15 @@
         </p>
         <div class="page-note">
           <p>
+            <strong>Smallest size.</strong> With a 0.4&nbsp;mm nozzle, keep the pin at least <strong>⌀2&nbsp;mm</strong>
+            (radius 1) and about 1.2&nbsp;mm tall before the dome. Below that a pin is little more than two loops of
+            plastic: it prints blobby, snaps off easily, and the socket, ⌀2.4&nbsp;mm, is at the size where
+            small holes come out noticeably undersized. ⌀2.4–3&nbsp;mm is the comfortable range; the default ⌀3 is the sturdiest.
+          </p>
+          <p>
             Print a pair first. If they bind, raise <em>Clearance</em> to 0.25–0.3&nbsp;mm. If they rattle, lower it to
-            0.15&nbsp;mm. Bambu Studio's elephant-foot compensation (on by default) and the chamfer together
-            usually cover the first layer.
+            0.15&nbsp;mm. If only the very bottom binds, raise
+            Bambu Studio's <em>Elephant foot compensation</em> a little (0.15&nbsp;mm by default).
           </p>
         </div>
       </div>
@@ -245,8 +250,7 @@
         <p>
           A cut 1&nbsp;mm above the bed. On the left is the whole block: pins stand out and sockets cut in, with the
           sizes marked on the front side. On the right is one joint, enlarged, with block A's pin in block B's socket
-          and B's pin in A's. The white ring is the 0.2&nbsp;mm clearance. The dashed circles are the wider mouths
-          of the sockets at the bed.
+          and B's pin in A's. The white ring is the 0.2&nbsp;mm clearance.
         </p>
       </div>
     </section>

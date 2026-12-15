@@ -127,6 +127,7 @@ export const TERRAINS = {
     pillar: 0,
     fine: true,
     band: 0.22,          // rises quickly from the edges, so the mountain fills the tile
+    bandCurve: 3,        // ...but still leaves the edge perfectly flat
     shape: (o, N) => {
       // Low-poly: each peak is a pyramid of flat faces (height falls linearly
       // with a polygonal distance), and the peaks are joined by taking the
@@ -181,7 +182,7 @@ export function terrainField(pent, kind, opts) {
   const T = TERRAINS[kind].shape(o, N);
   const BAND = TERRAINS[kind].band ?? 0.5;
   const height = (x, y) => {
-    const w = ease(Math.min(1, ins.s(x, y) / BAND), 2);   // 0 → 1 with zero slope at both ends
+    const w = ease(Math.min(1, ins.s(x, y) / BAND), TERRAINS[kind].bandCurve ?? 2);   // 0 → 1 with zero slope at both ends
     const z = base(x, y) + (w > 0 ? w * T(x - C[0], y - C[1]) : 0);
     return Math.max(0.8, z);
   };

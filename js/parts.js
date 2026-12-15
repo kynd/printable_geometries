@@ -16,6 +16,8 @@ export const PARTS = [
   { id: 'grass',            name: 'Grass' },
   { id: 'rock-small',       name: 'Rock, small' },
   { id: 'rock-large',       name: 'Rock, large' },
+  { id: 'smoke-plume',      name: 'Smoke, plume',    set: 'smoke' },
+  { id: 'smoke-mushroom',   name: 'Smoke, mushroom', set: 'smoke' },
 ];
 
 // Closed surface of revolution with a radius that varies with angle and
@@ -183,6 +185,49 @@ export function buildPart(id, { seed = 1, supportFree = true } = {}) {
       },
     });
     flat = true;
+  } else if (id === 'smoke-plume') {
+    // a rising column that widens towards the top, wavy and blobby, with a rounded top
+    const H = 26, r0 = 1.6, R = 6.2, z1 = Z + 0.3, top = z1 + H;
+    const zs = [0, Z, ...range(z1, top - 0.2, 0.3)];
+    mesh = lathe({
+      zs, apex: top, segs: 56, supportFree,
+      r: (a, z) => {
+        if (peg(z)) return PEG.r;
+        const t = (z - z1) / H;
+        let r = r0 + (R - r0) * Math.pow(t, 1.4);
+        if (t > 0.82) r *= Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.82) / 0.18, 2)));   // rounded top
+        // billows: soft bulges that drift round the column as it rises
+        const blob = 1 + 0.22 * N.n3(Math.cos(a) * 0.9, Math.sin(a) * 0.9, z / 4.5)
+                       + 0.08 * N.n3(Math.cos(a) * 2, Math.sin(a) * 2, z / 2.2 + 5);
+        return Math.max(t < 0.15 ? PEG.r * 0.95 : 0.3, r * blob);
+      },
+      // the column sways gently
+      ox: (z) => peg(z) ? 0 : (supportFree ? 0.5 : 1.1) * N.n2(z / 11, 2.5) * Math.min(1, (z - Z) / 6),
+      oy: (z) => peg(z) ? 0 : (supportFree ? 0.5 : 1.1) * N.n2(z / 11, 8.5) * Math.min(1, (z - Z) / 6),
+    });
+  } else if (id === 'smoke-mushroom') {
+    // a narrow column ending in a wide, flat cap, like a shiitake
+    const Rc = 11, hc = 4.2, zc = Z + 21, top = zc + hc;
+    const zs = [0, Z, ...range(Z + 0.3, top - 0.2, 0.3)];
+    mesh = lathe({
+      zs, apex: top, segs: 72, supportFree,
+      r: (a, z) => {
+        if (peg(z)) return PEG.r;
+        // stem: thin, slightly wavy, swelling a little towards the cap
+        const t = (z - Z) / (zc - Z);
+        let r = 1.7 + 0.9 * t * t + 0.25 * N.n3(Math.cos(a), Math.sin(a), z / 3);
+        // cap: flat dome on top; below its rim the support-free limit makes a 45° underside, like gills
+        // (support-free: the cap is asked for well below its rim, and the 45° limit trims it to a cone)
+        if (z >= zc - (supportFree ? Rc : 1.2)) {
+          const v = Math.max(0, (z - zc) / hc);
+          const cap = Rc * Math.pow(Math.max(0, 1 - v * v), 0.45);
+          // a lumpy, billowing rim
+          const rim = 1 + 0.09 * N.n3(Math.cos(a) * 1.6, Math.sin(a) * 1.6, z / 5) + 0.05 * Math.sin(5 * a + N.n2(z / 6, 3) * 2);
+          r = Math.max(r, cap * rim);
+        }
+        return r;
+      },
+    });
   } else throw new Error('unknown part ' + id);
 
   const name = PARTS.find(p => p.id === id).name;

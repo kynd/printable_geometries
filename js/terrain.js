@@ -116,6 +116,37 @@ export const TERRAINS = {
     // one socket, on the top
     holes: (o, N) => [TERRAINS.hill.centre(o, N)],
   },
+  volcano: {
+    name: 'Volcano',
+    params: [
+      P_('height', 'Height', 8, 40, 1, 24),
+      P_('width', 'Width', 12, 30, 0.5, 23),
+      P_('crater', 'Crater', 2, 7, 0.5, 4.5),
+      P_('wrinkles', 'Wrinkles', 0, 3, 0.1, 1.4),
+    ],
+    holesDefault: true,
+    pillar: 0,
+    fine: true,
+    band: 0.22,          // like the mountain: rises right from the edges
+    bandCurve: 3,
+    centre: (o, N) => [N.n2(4.1, 2.7) * 1.5, N.n2(6.3, 8.8) * 1.5],
+    shape: (o, N) => {
+      const c = TERRAINS.volcano.centre(o, N);
+      return (x, y) => {
+        const dx = x - c[0], dy = y - c[1], r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+        // a cone with slightly concave flanks
+        const u = Math.min(1, Math.max(0, (r - o.crater) / (o.width - o.crater)));
+        let z = o.height * Math.pow(1 - u, 1.25);
+        // the crater: a shallow bowl inside the rim
+        if (r < o.crater) z = o.height - 1.6 * (1 - Math.pow(r / o.crater, 2));
+        // wrinkles: low-frequency gullies running down the flanks, fading out at the rim
+        const g = N.fbm(Math.cos(a) * 1.8 + 3, Math.sin(a) * 1.8 + r / 14, 2);
+        return z + o.wrinkles * g * ease(Math.min(1, Math.max(0, (r - o.crater) / (o.crater * 1.5))), 2);
+      };
+    },
+    // one socket, in the crater, for the smoke
+    holes: (o, N) => [TERRAINS.volcano.centre(o, N)],
+  },
   mountain: {
     name: 'High Mountain',
     params: [

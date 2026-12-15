@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volcano — Printable geometries</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Sora:wght@300;400;500;600&family=Google+Sans+Code:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../styles/page.css" />
+</head>
+<body data-root="../../" data-slug="landscape-blocks/volcano">
+  <div class="shell" id="app-shell">
+  <main class="main-wrap"><div class="main-inner">
+    <h1>Volcano</h1>
+
+    <div class="monologue">
+      <p>A cone with a crater, and a socket in the crater for its smoke.</p>
+    </div>
+
+    <section class="demo-section" id="volcano">
+      <div class="demo-header">
+        <h2>Volcano</h2>
+        <a href="../../demos/terrain/index.html?kind=volcano" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/terrain/index.html?kind=volcano&amp;embedded" title="Volcano Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          A steep cone with slightly concave flanks, rising right from the tile's edges to a crater of
+          <em>Crater</em> radius, a shallow bowl inside the rim. Low-frequency noise runs gullies down the flanks
+          (<em>Wrinkles</em>); they fade out towards the rim so the crater stays clean. A ⌀2.8&nbsp;mm socket,
+          4&nbsp;mm deep, sits in the middle of the crater for a smoke part. <em>Holes</em> turns it off.
+        </p>
+        <div class="page-note">
+          <p>
+            Every terrain keeps the Base Shape's edges exactly: the same heights along each edge and a flat slope
+            across it. The terrain is added inside, faded in from the edges, so any terrain tile sits next to any other
+            and the ground carries on smoothly. The block downloads as an OBJ
+            (millimetres, +Z up), with the Base Shape's alignment pins on its sides (<em>Alignment pins</em> turns them off). <em>New shape</em> draws new noise. <em>Hollow underside</em> carves the same
+            support-free cavity as the print plate.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="monologue">
+      <p>With a glowing plume rising out of it.</p>
+    </div>
+
+    <section class="demo-section" id="with-plume">
+      <div class="demo-header">
+        <h2>With a plume</h2>
+        <a href="../../demos/terrain/index.html?kind=volcano&amp;example" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/terrain/index.html?kind=volcano&amp;example&amp;embedded" title="With a plume Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          The volcano with the plume in its crater, shown glowing: print it in a glow-in-the-dark, orange or
+          translucent filament, or light it from below.
+        </p>
+      </div>
+    </section>
+
+    <div class="monologue">
+      <p>Or a cloud that spreads out flat at the top.</p>
+    </div>
+
+    <section class="demo-section" id="with-mushroom">
+      <div class="demo-header">
+        <h2>With a mushroom cloud</h2>
+        <a href="../../demos/terrain/index.html?kind=volcano&amp;example&amp;part=smoke-mushroom" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/terrain/index.html?kind=volcano&amp;example&amp;part=smoke-mushroom&amp;embedded" title="With a mushroom cloud Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          The same volcano with the mushroom cloud: a column ending in a wide, flat cap, like a shiitake.
+        </p>
+      </div>
+    </section>
+
+    <div class="monologue">
+      <p>The two smoke parts.</p>
+    </div>
+
+    <section class="demo-section" id="smoke">
+      <div class="demo-header">
+        <h2>Smoke</h2>
+        <a href="../../demos/terrain-parts/index.html?set=smoke" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/terrain-parts/index.html?set=smoke&amp;embedded" title="Smoke Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          <strong>Plume.</strong> A rising column that widens towards a rounded top, about 30&nbsp;mm tall. Noise
+          pushes soft billows in and out of it, drifting round the column as it rises, and the column sways
+          gently from side to side.
+        </p>
+        <p>
+          <strong>Mushroom cloud.</strong> A thin, slightly wavy column under a cap 22&nbsp;mm across: a flat dome on top
+          with a lumpy, billowing rim. Underneath, the cap narrows into the column at 45°, like the gills of a
+          shiitake, so it prints without supports.
+        </p>
+        <p>
+          Both stand on the same ⌀2.4&nbsp;mm peg as the trees and print standing, peg on the bed, with no overhang
+          steeper than 45°. <em>Support-free undersides</em> off gives the plume freer billows and the mushroom a
+          flatter underside, both needing supports. Use a brim: the pegs are small and the parts tall.
+        </p>
+      </div>
+    </section>
+  </div></main>
+  </div>
+  <script src="../../js/site.js"></script>
+</body>
+</html>

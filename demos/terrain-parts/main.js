@@ -1,10 +1,14 @@
-// Parts for the terrain sockets: trees, pines, grass and rocks, each on a peg.
+// Parts for the terrain sockets, each on a peg.
+//   default      trees, pines, grass and rocks
+//   ?set=smoke   the volcano's smoke
 import * as THREE from 'three';
-import { PARTS, buildPart, PEG } from '../../js/parts.js';
+import { PARTS as ALL_PARTS, buildPart, PEG } from '../../js/parts.js';
 import { HOLE } from '../../js/terrain.js';
 import { toOBJ, meshStats } from '../../js/printable.js';
 import { setupScene, meshGeometry, download, playButton, barButton, barSep, barSpacer, PLA_DENSITY } from '../../js/demo-common.js';
 
+const SET = new URLSearchParams(location.search).get('set') === 'smoke' ? 'smoke' : 'ground';
+const PARTS = ALL_PARTS.filter(p => (p.set || 'ground') === SET);
 const canvas = document.getElementById('canvas');
 const bar = document.getElementById('bar');
 const lblName = document.getElementById('lbl-name');
@@ -71,7 +75,7 @@ dlOne.addEventListener('click', () => {
   download(`${m.id}${suffix()}.obj`, toOBJ([{ mesh: m }]));
 });
 dlAll.addEventListener('click', () => {
-  download(`terrain-parts-${opts.seed}${suffix()}.obj`, toOBJ(items.map(it => ({ mesh: it.mesh, offset: [it.x, 0, 0] }))));
+  download(`${SET === 'smoke' ? 'smoke-parts' : 'terrain-parts'}-${opts.seed}${suffix()}.obj`, toOBJ(items.map(it => ({ mesh: it.mesh, offset: [it.x, 0, 0] }))));
 });
 
 // click a part to select it

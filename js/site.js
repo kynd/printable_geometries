@@ -17,6 +17,9 @@ const NAV = [
     subLinks: [{ label: 'Dune / Ocean', href: '#dune' }] },
   { label: 'Hill', href: 'landscape-blocks/hill/', slug: 'landscape-blocks/hill',
     subLinks: [{ label: 'Hill', href: '#hill' }, { label: 'With trees', href: '#with-trees' }] },
+  { label: 'Volcano', href: 'landscape-blocks/volcano/', slug: 'landscape-blocks/volcano',
+    subLinks: [{ label: 'Volcano', href: '#volcano' }, { label: 'With a plume', href: '#with-plume' },
+      { label: 'With a mushroom cloud', href: '#with-mushroom' }, { label: 'Smoke', href: '#smoke' }] },
   { label: 'High Mountain', href: 'landscape-blocks/mountain/', slug: 'landscape-blocks/mountain',
     subLinks: [{ label: 'High Mountain', href: '#mountain' }] },
 ];

@@ -1,10 +1,11 @@
 // Terrain demo: one terrain kind on the base shape.
-//   ?kind=plane|lake|dune|hill|mountain   which terrain
+//   ?kind=plane|lake|dune|hill|volcano|mountain   which terrain
 //   ?example                              start with the parts / water shown
+//   ?part=<id>                            the part shown in the sockets (default per kind)
 import * as THREE from 'three';
 import { cairoPentagon } from '../../js/landscape.js';
 import { TERRAINS, terrainDefaults, buildTerrain, buildWater, HOLE } from '../../js/terrain.js';
-import { buildPart, PEG } from '../../js/parts.js';
+import { buildPart, PARTS, PEG } from '../../js/parts.js';
 import { toOBJ, meshStats } from '../../js/printable.js';
 import { setupScene, meshGeometry, sliders, download, playButton, barButton, barSep, barSpacer, PLA_DENSITY } from '../../js/demo-common.js';
 
@@ -17,7 +18,9 @@ const hasParts = !!T.holes, hasWater = kind === 'lake';
 const EXAMPLE_PARTS = {
   plane: ['pine-tall', 'round-tree-short', 'rock-small'],
   hill:  ['round-tree-short', 'pine-short', 'pine-tall'],
+  volcano: ['smoke-plume'],
 };
+if (PARTS.some(p => p.id === params.get('part'))) EXAMPLE_PARTS[kind] = [params.get('part')];
 
 const canvas = document.getElementById('canvas');
 const bar = document.getElementById('bar');
@@ -53,6 +56,10 @@ const ui = sliders(document.getElementById('params'), SPECS, opts, () => rebuild
 // ── Scene objects ───────────────────────────────────────────────────────
 const MAT = new THREE.MeshStandardMaterial({ color: 0xe0e0e0, roughness: 0.55, side: THREE.DoubleSide });
 const PART_MAT = new THREE.MeshStandardMaterial({ color: 0xbfc7b8, roughness: 0.6 });
+const PART_MATS = {
+  'smoke-plume': new THREE.MeshStandardMaterial({ color: 0xffc89a, emissive: 0xff7a2a, emissiveIntensity: 0.55, roughness: 0.7 }),   // glowing
+  'smoke-mushroom': new THREE.MeshStandardMaterial({ color: 0xb4b4b4, roughness: 0.9 }),
+};
 const WATER_MAT = new THREE.MeshStandardMaterial({ color: 0x6fa8dc, roughness: 0.15, transparent: true, opacity: 0.85 });
 const tiles = [0].map(() => {
   const pent = cairoPentagon();
@@ -95,7 +102,7 @@ function build(t) {
   if (hasParts && showExtras) {
     t.terrain.sockets.forEach((s, k) => {
       const id = EXAMPLE_PARTS[kind][k % 3];
-      const m = new THREE.Mesh(partGeometry(id), PART_MAT);
+      const m = new THREE.Mesh(partGeometry(id), PART_MATS[id] || PART_MAT);
       m.position.set(s.x, s.y, s.floor + (HOLE.depth - PEG.len));
       m.rotation.z = k * 2.1;
       t.extras.add(m);

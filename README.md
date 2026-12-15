@@ -27,7 +27,7 @@ Live site: https://kynd.github.io/printable_geometries/
   with 0.2 mm headroom; only a 2.4 mm cap of it is steeper than 45°, a span printed as a bridge, so no supports
   (also available: round with a flat ceiling, or a 45° cone). Neighbours see a shared side the other way round, so pins meet sockets. Used by default on the print plate and the terrains (`js/pins.js`).
 
-- **Landscape Blocks → terrains** (`landscape-blocks/{plane,lake,dune,hill,mountain}/`, one shared demo `demos/terrain/?kind=…`) —
+- **Landscape Blocks → terrains** (`landscape-blocks/{plane,lake,dune,hill,volcano,mountain}/`, one shared demo `demos/terrain/?kind=…`) —
   terrain tiles on both pentagons that keep the sloped Base Shape's edges exactly (same heights, zero slope across every edge),
   so any terrain tile joins any other. The terrain is added inside, faded in from the edges, and shaped with seeded noise
   (`New shape` draws new noise). All can be hollow underneath, as on the print plate.
@@ -36,6 +36,8 @@ Live site: https://kynd.github.io/printable_geometries/
     shape underneath (0.3 mm clearance), downloaded upside down to print flat side down.
   - **Dune / Ocean** — a few long, smooth skewed waves that read as dunes or sea.
   - **Hill** — a rounded rise with one socket on top.
+  - **Volcano** — a steep cone with low-frequency gullies, a crater, and a socket in it for a smoke part
+    (a glowing, billowing plume or a flat-capped mushroom cloud; `demos/terrain-parts/?set=smoke`).
   - **High Mountain** — a big low-poly peak: pyramids of flat faces meeting in sharp ridges, rising steeply from the edges.
   - `?example` shows the sockets planted with parts, or the lake filled with water.
 - **Terrain parts** (`demos/terrain-parts/`, on the Plane page) — round trees, pines (tall and short), grass and rocks
@@ -47,12 +49,12 @@ OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 
 ```
 index.html                 home page
-landscape-blocks/<name>/    Landscape Blocks pages (base-shape, plane, lake, dune, hill, mountain)
+landscape-blocks/<name>/    Landscape Blocks pages (base-shape, plane, lake, dune, hill, volcano, mountain)
 demos/<name>/              self-contained demo (index.html + main.js), embedded via iframe
 js/polyhedra.js            vertex sets, convex-hull faces, orientation for printing
 js/printable.js            hole carving, plate layout, OBJ export
 js/landscape.js            landscape blocks: base shape, prism extrusion, Cairo tiling patch, sloped top, hollow underside
-js/terrain.js              terrain tiles (plane, lake + water, dune, hill, mountain) on the sloped base
+js/terrain.js              terrain tiles (plane, lake + water, dune, hill, volcano, mountain) on the sloped base
 js/parts.js                pegged parts for the terrain sockets
 js/noise.js                seeded Perlin noise, fractal and ridged sums
 js/pins.js                 alignment pins and sockets on the block sides (walls, bottom, cavity)

@@ -77,21 +77,21 @@ export const TERRAINS = {
     name: 'Dune / Ocean',
     params: [
       P_('amp', 'Wave height', 0, 4, 0.1, 1.6),
-      P_('wavelength', 'Wavelength', 4, 20, 0.5, 9),
+      P_('wavelength', 'Wavelength', 6, 30, 0.5, 16),
       P_('direction', 'Direction', 0, 180, 5, 30, '°'),
       P_('skew', 'Skew', 0, 0.9, 0.05, 0.6, ''),
-      P_('warp', 'Warp', 0, 1.5, 0.05, 0.45, ''),
-      P_('swell', 'Swell', 0, 3, 0.1, 1.0),
+      P_('warp', 'Warp', 0, 1.5, 0.05, 0.25, ''),
+      P_('swell', 'Swell', 0, 3, 0.1, 0.6),
     ],
     shape: (o, N) => {
       const a = o.direction * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
       return (x, y) => {
         // phase along the wave direction, bent by noise so the crests meander
-        const ph = 2 * Math.PI * ((x * dx + y * dy) / o.wavelength + o.warp * N.fbm(x / 22, y / 22, 3));
+        const ph = 2 * Math.PI * ((x * dx + y * dy) / o.wavelength + o.warp * N.fbm(x / 30, y / 30, 1));
         // skewed sine: a gentle side and a steeper side, like dunes and breaking waves
         const wave = Math.sin(ph + o.skew * Math.sin(ph));
-        const amp = o.amp * (0.75 + 0.35 * N.fbm(x / 18 + 4, y / 18 + 1, 2));
-        return amp * wave + o.swell * N.fbm(x / 30 - 2, y / 30 + 6, 2);
+        const amp = o.amp * (0.8 + 0.3 * N.fbm(x / 28 + 4, y / 28 + 1, 1));
+        return amp * wave + o.swell * N.fbm(x / 36 - 2, y / 36 + 6, 1);
       };
     },
   },
@@ -113,33 +113,50 @@ export const TERRAINS = {
         return o.height * bump + o.roughness * N.fbm(x / 9, y / 9, 3);
       };
     },
-    // a few sockets on the slopes around the top, unevenly spaced
-    holes: (o, N) => {
-      const c = TERRAINS.hill.centre(o, N), j = N.n2(0.5, 0.5) * 0.4;
-      return [[7.5, 25], [9.5, 150], [8, 255]].map(([r, a]) => {
-        const t = (a * Math.PI / 180) + j;
-        return [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)];
-      });
-    },
+    // one socket, on the top
+    holes: (o, N) => [TERRAINS.hill.centre(o, N)],
   },
   mountain: {
     name: 'High Mountain',
     params: [
-      P_('height', 'Height', 5, 45, 1, 24),
-      P_('width', 'Width', 8, 22, 0.5, 16),
-      P_('sharpness', 'Sharpness', 0, 1, 0.05, 0.65, ''),
-      P_('detail', 'Detail size', 3, 16, 0.5, 7),
+      P_('height', 'Height', 5, 45, 1, 28),
+      P_('width', 'Width', 10, 30, 0.5, 22),
+      P_('facets', 'Facets', 3, 9, 1, 5, ''),
+      P_('peaks', 'Peaks', 1, 4, 1, 3, ''),
     ],
     pillar: 0,
     fine: true,
+    band: 0.22,          // rises quickly from the edges, so the mountain fills the tile
     shape: (o, N) => {
-      const c = [N.n2(2.2, 6.1) * 3, N.n2(7.4, 3.3) * 3];
+      // Low-poly: each peak is a pyramid of flat faces (height falls linearly
+      // with a polygonal distance), and the peaks are joined by taking the
+      // highest, so faces meet in sharp ridges and creases.
+      const rnd = (i, j) => 0.5 + 0.5 * N.n2(i * 3.7 + 0.31, j * 5.3 + 0.77);
+      const nF = Math.round(o.facets);
+      const peaks = [...Array(Math.round(o.peaks))].map((_, p) => {
+        const main = p === 0;
+        const a = 2 * Math.PI * (p / Math.max(1, o.peaks - 1) + 0.3 * rnd(p, 1)) + 1;
+        const d = main ? 2.5 * rnd(p, 2) : o.width * (0.55 + 0.12 * rnd(p, 3));
+        const c = [d * Math.cos(a), d * Math.sin(a)];
+        const h = o.height * (main ? 1 : 0.55 + 0.2 * rnd(p, 4));
+        const R = o.width * (main ? 1 : 0.5);                   // where the faces reach the ground
+        const t0 = 2 * Math.PI * rnd(p, 5);
+        const faces = [...Array(nF)].map((_, k) => {
+          const t = t0 + 2 * Math.PI * (k + 0.35 * (rnd(p, 10 + k) - 0.5)) / nF;
+          const r = R * (0.8 + 0.4 * rnd(p, 20 + k));
+          return [Math.cos(t) / r, Math.sin(t) / r];
+        });
+        return { c, h, faces };
+      });
       return (x, y) => {
-        const wx = x + 2.5 * N.fbm(x / 12, y / 12, 3), wy = y + 2.5 * N.fbm(x / 12 + 7, y / 12 - 3, 3);
-        const u = Math.min(1, Math.hypot(wx - c[0], wy - c[1]) / o.width);
-        const env = Math.pow(1 - u, 1.6);                 // steep, pointed massif
-        const ridges = N.ridged(x / o.detail, y / o.detail, 5);   // sharp crests and gullies
-        return o.height * env * (1 - o.sharpness + o.sharpness * 1.25 * ridges);
+        let z = 0;
+        for (const pk of peaks) {
+          const dx = x - pk.c[0], dy = y - pk.c[1];
+          let m = 0;
+          for (const f of pk.faces) m = Math.max(m, dx * f[0] + dy * f[1]);
+          z = Math.max(z, pk.h * (1 - m));
+        }
+        return z;
       };
     },
   },
@@ -162,7 +179,7 @@ export function terrainField(pent, kind, opts) {
   const C = centroid(pent.points);
   const N = makeNoise(o.seed);
   const T = TERRAINS[kind].shape(o, N);
-  const BAND = 0.5;
+  const BAND = TERRAINS[kind].band ?? 0.5;
   const height = (x, y) => {
     const w = ease(Math.min(1, ins.s(x, y) / BAND), 2);   // 0 → 1 with zero slope at both ends
     const z = base(x, y) + (w > 0 ? w * T(x - C[0], y - C[1]) : 0);

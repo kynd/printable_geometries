@@ -34,9 +34,9 @@ Live site: https://kynd.github.io/printable_geometries/
   - **Plane** — the base surface with three ⌀2.8 mm × 4 mm sockets in an uneven triangle.
   - **Basin / Lake** — a smooth bowl with a softly uneven shore, plus a separate water insert: flat on top at the water level, the basin's
     shape underneath (0.3 mm clearance), downloaded upside down to print flat side down.
-  - **Dune / Ocean** — skewed, meandering waves that read as dunes or sea.
-  - **Hill** — a rounded rise with three sockets on its slopes.
-  - **High Mountain** — a steep peak carved with ridged noise.
+  - **Dune / Ocean** — a few long, smooth skewed waves that read as dunes or sea.
+  - **Hill** — a rounded rise with one socket on top.
+  - **High Mountain** — a big low-poly peak: pyramids of flat faces meeting in sharp ridges, rising steeply from the edges.
   - `?example` shows the sockets planted with parts, or the lake filled with water.
 - **Terrain parts** (`demos/terrain-parts/`, on the Plane page) — round trees, pines (tall and short), grass and rocks
   (small and large) on ⌀2.4 mm × 3.5 mm pegs for the ⌀2.8 mm sockets, printed peg-down; optionally limited to 45° overhangs.

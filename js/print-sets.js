@@ -18,26 +18,28 @@ const BLOCK_SEEDS = [3, 5, 7, 9];
 const WAVE_SEEDS = { blue: [11, 13], white: [15, 17] };
 
 // item: [what, id, count, seeds (optional)]
+// The trees in a set: one of each, round and conic (pine), tall and short
+const TREES = [['part', 'round-tree-tall', 1], ['part', 'round-tree-short', 1], ['part', 'pine-tall', 1], ['part', 'pine-short', 1]];
 export const SETS = [
   { id: 'green', name: 'Green set', color: 0x5d9b4c,
     note: 'Grass-land blocks and their trees.',
     items: [['block', 'plane', 2], ['block', 'hill', 2], ['block', 'lake', 2],
-      ['part', 'round-tree-tall', 2], ['part', 'round-tree-short', 2], ['part', 'grass', 2]] },
+      ...TREES, ['part', 'grass', 2]] },
   { id: 'yellow', name: 'Yellow set', color: 0xe2bf45,
     note: 'Dry land and sand dunes.',
     items: [['block', 'plane', 2], ['block', 'hill', 2], ['block', 'dune', 2],
-      ['part', 'round-tree-tall', 2], ['part', 'round-tree-short', 2], ['part', 'grass', 2]] },
+      ...TREES, ['part', 'grass', 2]] },
   { id: 'blue', name: 'Blue set', color: 0x4a86d0,
     note: 'Ocean waves, and the water inserts for the green set’s basins.',
     items: [['block', 'dune', 2, WAVE_SEEDS.blue], ['water', 'lake', 2]] },
   { id: 'white', name: 'White set', color: 0xf0f0f0,
-    note: 'Snow plains, white-capped waves, snowy mountains, white smoke and rocks.',
+    note: 'Snow plains, white-capped waves, snowy mountains, snowy trees (the round ones double as smoke) and rocks.',
     items: [['block', 'plane', 2], ['block', 'dune', 2, WAVE_SEEDS.white], ['block', 'mountain', 2],
-      ['part', 'smoke-tall', 2], ['part', 'smoke-short', 2],
+      ...TREES,
       ['part', 'rock-large', 2], ['part', 'rock-small', 2]] },
   { id: 'red', name: 'Red set', color: 0xcf4436,
     note: 'The volcano, with autumn trees and red rocks.',
-    items: [['block', 'volcano', 2], ['part', 'round-tree-tall', 2], ['part', 'round-tree-short', 2],
+    items: [['block', 'volcano', 2], ...TREES,
       ['part', 'rock-large', 2], ['part', 'rock-small', 2]] },
 ];
 

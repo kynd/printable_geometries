@@ -8,6 +8,18 @@ import { HOLE } from './terrain.js';
 
 export const PEG = { r: HOLE.r - 0.2, len: HOLE.depth - 0.5 };   // 0.2 mm clearance; stops short of the floor
 
+// Shapes for the round trees (and the smoke, which uses the same shapes).
+// 'classic' is the original ball on a thin stem; the others grow smoothly out of
+// a thicker stem and are lumpier towards the bottom.
+export const TREE_STYLES = [
+  { id: 'classic',  name: 'Classic (current)' },
+  { id: 'teardrop', name: 'A · Teardrop' },
+  { id: 'billows',  name: 'B · Billows' },
+  { id: 'plume',    name: 'C · Plume' },
+  { id: 'cluster',  name: 'D · Cluster' },
+];
+export const TREE_STYLE_DEFAULT = 'classic';
+
 export const PARTS = [
   { id: 'round-tree-tall',  name: 'Round tree, tall' },
   { id: 'round-tree-short', name: 'Round tree, short' },
@@ -24,12 +36,29 @@ export const PARTS = [
 // Closed surface of revolution with a radius that varies with angle and
 // height: rings at heights zs (zs[0] = 0), radius r(θ, z), a flat bottom and
 // a single apex at `apex`. Optionally limits overhangs to 45°.
-function lathe({ zs, r, apex, segs, supportFree, ox = () => 0, oy = () => 0 }) {
+function lathe({ zs, r, apex, segs, supportFree, ox = () => 0, oy = () => 0, smooth = 0, from = 1 }) {
   const R = zs.map(z => [...Array(segs)].map((_, k) => Math.max(0.05, r(2 * Math.PI * k / segs, z))));
-  if (supportFree) {
+  const clamp = () => {
+    if (!supportFree) return;
     for (let j = 1; j < zs.length; j++) for (let k = 0; k < segs; k++) {
       R[j][k] = Math.min(R[j][k], R[j - 1][k] + 0.95 * (zs[j] - zs[j - 1]));   // grows a little under 1 mm per mm up
     }
+  };
+  clamp();
+  // optional: rounds off the corners the 45° limit leaves (a moving average along
+  // the height, which never makes a slope steeper), from ring `from` up
+  for (let pass = 0; smooth && pass < 3; pass++) {
+    const S = R.map(row => row.slice());
+    for (let j = from + 1; j < zs.length - 1; j++) {
+      const w = Math.min(smooth, j - from, zs.length - 1 - j);
+      for (let k = 0; k < segs; k++) {
+        let sum = 0;
+        for (let d = -w; d <= w; d++) sum += R[j + d][k];
+        S[j][k] = sum / (2 * w + 1);
+      }
+    }
+    S.forEach((row, j) => { R[j] = row; });
+    clamp();
   }
   const positions = [[0, 0, 0]], triangles = [];
   zs.forEach((z, j) => {
@@ -98,10 +127,50 @@ function merge(parts) {
 
 const range = (a, b, step) => { const out = []; for (let z = a; z < b - 1e-9; z += step) out.push(z); out.push(b); return out; };
 
-export function buildPart(id, { seed = 1, supportFree = true } = {}) {
+// Smooth max (polynomial): like max(a, b), but rounded over a width k
+const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k / 4; };
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// A blob of height 2h centred at c with radius R, its lower half stretched by `low`
+const blob = (z, c, R, h, low = 1) => {
+  const v = (z - c) / (z < c ? h * low : h);
+  return Math.abs(v) < 1 ? R * Math.sqrt(1 - v * v) : 0;
+};
+
+// Profiles: stem radius, height above the socket and the outline r(t) for t
+// = height above the terrain; `lumps` is the noise strength at the bottom and top
+const STYLE_PROFILES = {
+  teardrop: (tall) => {
+    const H = tall ? 24 : 15, R = tall ? 6 : 6.5, rs = 1.7;
+    const c = H - (tall ? 7 : 5.5), h = H - c;
+    return { H, rs, lumps: [0.3, 0.05], k: 3, prof: (t) => blob(t, c, R, h, tall ? 2.6 : 1.9) };
+  },
+  billows: (tall) => {
+    const H = tall ? 24 : 15, rs = 1.7;
+    const B = tall ? [[9, 5.6, 4.2], [14.5, 5.2, 4], [19.5, 3.9, 4.5]] : [[7, 6, 3.6], [11, 4.4, 4]];   // [centre, radius, half-height]
+    return { H, rs, lumps: [0.2, 0.08], k: 2.2,
+      prof: (t) => B.reduce((r, [c, R, h]) => smax(r, blob(t, c, R, h), 1.6), 0) };
+  },
+  plume: (tall) => {
+    // billows that grow bigger as they rise, under a round head
+    const H = tall ? 25 : 15.5, rs = 1.6;
+    const B = tall ? [[6.5, 3.2, 2.6], [10.5, 4.3, 3], [15, 5.4, 3.4], [20.2, 6.1, 4.8]]
+                   : [[5.5, 3.6, 2.6], [10.2, 6.4, 5.3]];
+    return { H, rs, lumps: [0.14, 0.06], k: 2.2,
+      prof: (t) => B.reduce((r, [c, R, h]) => smax(r, blob(t, c, R, h), 1.4), 0) };
+  },
+  cluster: (tall) => {
+    // one big round head; the bottom breaks up into big soft lumps
+    const H = tall ? 23 : 14.5, R = tall ? 6.4 : 6.8, rs = 1.8;
+    const c = H - (tall ? 7 : 5.6), h = H - c;
+    return { H, rs, lumps: [0.4, 0.06], k: 3, coarse: true, prof: (t) => blob(t, c, R, h, tall ? 1.7 : 1.4) };
+  },
+};
+
+export function buildPart(id, { seed = 1, supportFree = true, style = TREE_STYLE_DEFAULT } = {}) {
   const alias = PARTS.find(p => p.id === id)?.as;
   if (alias) {
-    const m = buildPart(alias, { seed, supportFree });
+    const m = buildPart(alias, { seed, supportFree, style });
     return { ...m, id: `${id}-${seed}`, name: PARTS.find(p => p.id === id).name };
   }
   const N = makeNoise(seed * 31 + id.length);
@@ -109,7 +178,34 @@ export function buildPart(id, { seed = 1, supportFree = true } = {}) {
   const peg = (z) => z <= Z + 1e-9;
   let mesh, flat = false;
 
-  if (id.startsWith('round-tree')) {
+  if (id.startsWith('round-tree') && style !== 'classic') {
+    const tall = id.endsWith('tall');
+    const P = STYLE_PROFILES[style](tall);
+    const z0 = Z + 0.3, top = z0 + P.H;
+    const zs = [0, Z, ...range(z0, top - 1.5, 0.3)];
+    for (let i = 1; i < 14; i++) zs.push(top - 1.5 * Math.pow(1 - i / 14, 2));
+    const [lb, lt] = P.lumps;
+    mesh = lathe({
+      zs, apex: top, segs: 64, supportFree, smooth: 4, from: 2,
+      r: (a, z) => {
+        if (peg(z)) return PEG.r;
+        const t = z - z0, u = t / P.H;
+        const body = P.prof(t);
+        // the stem flows into the body, and fades out inside it so the top stays round
+        const r = smax(P.rs * (1 - smoothstep(0.35, 0.75, u)), body, P.k);
+        // lumps: strong and smaller towards the bottom, faint at the top; none on the bare stem
+        const on = smoothstep(P.rs + 0.3, P.rs + 2.5, r);
+        const low = Math.pow(1 - u, 0.8);
+        const f1 = P.coarse ? 0.8 : 0.7, f2 = P.coarse ? 1.3 : 1.7;
+        const n = 0.75 * N.n3(Math.cos(a) * f1, Math.sin(a) * f1, z / 6.5)
+                + 0.8 * low * N.n3(Math.cos(a) * f2 + 4, Math.sin(a) * f2, z / 2.8 + 9);
+        const amp = lt + (lb - lt) * low;
+        return r * (1 + on * amp * n);
+      },
+      ox: (z) => peg(z) ? 0 : 0.3 * N.n2(z / 12, 1.5) * smoothstep(Z, Z + 6, z),
+      oy: (z) => peg(z) ? 0 : 0.3 * N.n2(z / 12, 7.5) * smoothstep(Z, Z + 6, z),
+    });
+  } else if (id.startsWith('round-tree')) {
     const tall = id.endsWith('tall');
     const trunk = tall ? 5 : 3, Rc = tall ? 6 : 6.5, Hc = tall ? 9.5 : 6;   // visible trunk; canopy radius, half-height
     const zc = Z + trunk + Hc * 0.85, top = zc + Hc;

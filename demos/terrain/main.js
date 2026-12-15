@@ -101,7 +101,7 @@ function build(t) {
   }
   if (hasParts && showExtras) {
     t.terrain.sockets.forEach((s, k) => {
-      const id = EXAMPLE_PARTS[kind][k % 3];
+      const id = EXAMPLE_PARTS[kind][k % EXAMPLE_PARTS[kind].length];
       const m = new THREE.Mesh(partGeometry(id), PART_MATS[id] || PART_MAT);
       m.position.set(s.x, s.y, s.floor + (HOLE.depth - PEG.len));
       m.rotation.z = k * 2.1;

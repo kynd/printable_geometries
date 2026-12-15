@@ -31,7 +31,7 @@ Live site: https://kynd.github.io/printable_geometries/
   terrain tiles on both pentagons that keep the sloped Base Shape's edges exactly (same heights, zero slope across every edge),
   so any terrain tile joins any other. The terrain is added inside, faded in from the edges, and shaped with seeded noise
   (`New shape` draws new noise). All can be hollow underneath, as on the print plate.
-  - **Plane** — the base surface with three ⌀2.8 mm × 4 mm sockets in an uneven triangle.
+  - **Plane** — the base surface with three ⌀2.8 mm × 4 mm sockets spread 16 mm apart and 8 mm from the edge, so parts up to ⌀15 mm never touch.
   - **Basin / Lake** — a smooth bowl with a softly uneven shore, plus a separate water insert: flat on top at the water level, the basin's
     shape underneath (0.3 mm clearance), downloaded upside down to print flat side down.
   - **Dune / Ocean** — a few long, smooth skewed waves that read as dunes or sea.

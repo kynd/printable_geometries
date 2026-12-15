@@ -19,6 +19,8 @@ export const TREE_STYLES = [
   { id: 'cluster',  name: 'D · Cluster' },
 ];
 export const TREE_STYLE_DEFAULT = 'classic';
+// widest any part may be (radius): the plane's sockets are at least 2× this apart
+export const TREE_MAX_R = 7.6;
 
 export const PARTS = [
   { id: 'round-tree-tall',  name: 'Round tree, tall' },
@@ -128,6 +130,7 @@ function merge(parts) {
 const range = (a, b, step) => { const out = []; for (let z = a; z < b - 1e-9; z += step) out.push(z); out.push(b); return out; };
 
 // Smooth max (polynomial): like max(a, b), but rounded over a width k
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
 const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k / 4; };
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -141,28 +144,28 @@ const blob = (z, c, R, h, low = 1) => {
 // = height above the terrain; `lumps` is the noise strength at the bottom and top
 const STYLE_PROFILES = {
   teardrop: (tall) => {
-    const H = tall ? 24 : 15, R = tall ? 6 : 6.5, rs = 1.7;
-    const c = H - (tall ? 7 : 5.5), h = H - c;
-    return { H, rs, lumps: [0.3, 0.05], k: 3, prof: (t) => blob(t, c, R, h, tall ? 2.6 : 1.9) };
+    const H = tall ? 24 : 13, R = tall ? 6 : 7.6, rs = 1.7;
+    const c = H - (tall ? 7 : 4.6), h = H - c;
+    return { H, rs, lumps: [0.3, 0.05], k: 3, prof: (t) => blob(t, c, R, h, tall ? 2.6 : 1.6) };
   },
   billows: (tall) => {
-    const H = tall ? 24 : 15, rs = 1.7;
-    const B = tall ? [[9, 5.6, 4.2], [14.5, 5.2, 4], [19.5, 3.9, 4.5]] : [[7, 6, 3.6], [11, 4.4, 4]];   // [centre, radius, half-height]
+    const H = tall ? 24 : 13, rs = 1.7;
+    const B = tall ? [[9, 5.6, 4.2], [14.5, 5.2, 4], [19.5, 3.9, 4.5]] : [[6, 5.4, 3], [9.4, 7.6, 3.6]];   // [centre, radius, half-height]
     return { H, rs, lumps: [0.2, 0.08], k: 2.2,
       prof: (t) => B.reduce((r, [c, R, h]) => smax(r, blob(t, c, R, h), 1.6), 0) };
   },
   plume: (tall) => {
     // billows that grow bigger as they rise, under a round head
-    const H = tall ? 25 : 15.5, rs = 1.6;
+    const H = tall ? 25 : 13, rs = 1.6;
     const B = tall ? [[6.5, 3.2, 2.6], [10.5, 4.3, 3], [15, 5.4, 3.4], [20.2, 6.1, 4.8]]
-                   : [[5.5, 3.6, 2.6], [10.2, 6.4, 5.3]];
+                   : [[4.6, 3.8, 2.4], [8.8, 7.6, 4.2]];
     return { H, rs, lumps: [0.14, 0.06], k: 2.2,
       prof: (t) => B.reduce((r, [c, R, h]) => smax(r, blob(t, c, R, h), 1.4), 0) };
   },
   cluster: (tall) => {
     // one big round head; the bottom breaks up into big soft lumps
-    const H = tall ? 23 : 14.5, R = tall ? 6.4 : 6.8, rs = 1.8;
-    const c = H - (tall ? 7 : 5.6), h = H - c;
+    const H = tall ? 23 : 12.5, R = tall ? 6.4 : 7.8, rs = 1.8;
+    const c = H - (tall ? 7 : 4.8), h = H - c;
     return { H, rs, lumps: [0.4, 0.06], k: 3, coarse: true, prof: (t) => blob(t, c, R, h, tall ? 1.7 : 1.4) };
   },
 };
@@ -200,14 +203,15 @@ export function buildPart(id, { seed = 1, supportFree = true, style = TREE_STYLE
         const n = 0.75 * N.n3(Math.cos(a) * f1, Math.sin(a) * f1, z / 6.5)
                 + 0.8 * low * N.n3(Math.cos(a) * f2 + 4, Math.sin(a) * f2, z / 2.8 + 9);
         const amp = lt + (lb - lt) * low;
-        return r * (1 + on * amp * n);
+        // never wider than TREE_MAX_R, so parts in neighbouring sockets don't touch (rounded off, not cut)
+        return smin(r * (1 + on * amp * n), TREE_MAX_R - 0.3, 1.5);
       },
       ox: (z) => peg(z) ? 0 : 0.3 * N.n2(z / 12, 1.5) * smoothstep(Z, Z + 6, z),
       oy: (z) => peg(z) ? 0 : 0.3 * N.n2(z / 12, 7.5) * smoothstep(Z, Z + 6, z),
     });
   } else if (id.startsWith('round-tree')) {
     const tall = id.endsWith('tall');
-    const trunk = tall ? 5 : 3, Rc = tall ? 6 : 6.5, Hc = tall ? 9.5 : 6;   // visible trunk; canopy radius, half-height
+    const trunk = tall ? 5 : 3, Rc = tall ? 6 : 7.2, Hc = tall ? 9.5 : 5.6;   // visible trunk; canopy radius, half-height
     const zc = Z + trunk + Hc * 0.85, top = zc + Hc;
     const zs = [0, Z, ...range(Z + 0.3, top - 0.25, 0.4)];
     mesh = lathe({
@@ -218,7 +222,7 @@ export function buildPart(id, { seed = 1, supportFree = true, style = TREE_STYLE
         const canopy = Math.abs(v) < 1 ? Rc * Math.sqrt(1 - v * v) : 0;
         // a few soft, broad lumps
         const bump = 1 + 0.13 * N.n3(Math.cos(a) * 0.7, Math.sin(a) * 0.7, z / 9);
-        return Math.max(PEG.r * 0.95, canopy * bump);
+        return Math.max(PEG.r * 0.95, smin(canopy * bump, TREE_MAX_R - 0.3, 1.5));
       },
       ox: (z) => peg(z) ? 0 : (supportFree ? 0.2 : 0.5) * N.n2(z / 12, 1.5) * Math.min(1, (z - Z) / 4),   // a slight lean
       oy: (z) => peg(z) ? 0 : (supportFree ? 0.2 : 0.5) * N.n2(z / 12, 7.5) * Math.min(1, (z - Z) / 4),

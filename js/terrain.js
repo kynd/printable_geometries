@@ -50,8 +50,10 @@ export const TERRAINS = {
     params: [],
     holesDefault: true,
     shape: () => () => 0,
-    // three sockets in an uneven triangle (sides about 9.6, 12 and 13.5 mm)
-    holes: () => [[-6.5, 1], [6.5, 4.5], [0.5, -6.5]],
+    // three sockets spread as far apart as the tile allows: each at least 8 mm
+    // from the edge and 16 mm from the others, so parts up to ⌀16 mm never touch
+    // each other or the parts on the next tile
+    holes: () => [[-12, 3.1], [12, 3.1], [0, -7.6]],
   },
   lake: {
     name: 'Basin / Lake',

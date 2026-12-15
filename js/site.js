@@ -52,7 +52,7 @@ nav.innerHTML = '<ul class="sidebar-nav">' + NAV.map(item => {
   const cur = item.slug === slug;
   const subs = cur && item.subLinks
     ? item.subLinks.map(s => `<li><a class="sub" href="${s.href}">${s.label}</a></li>`).join('') : '';
-  return `<li><a href="${root}${item.href}"${cur ? ' class="current"' : ''}>${item.label}</a></li>${subs}`;
+  return `<li><a href="${root}${item.href}index.html"${cur ? ' class="current"' : ''}>${item.label}</a></li>${subs}`;
 }).join('') + '</ul>';
 shell.prepend(backdrop, nav);
 

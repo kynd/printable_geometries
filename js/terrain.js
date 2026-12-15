@@ -36,7 +36,7 @@ function insideness(pent) {
     const d = dist(x, y);
     if (d.every(v => v > 1e-6)) rmax = Math.max(rmax, soft(d));
   }
-  return { s: (x, y) => soft(dist(x, y)) / rmax, edgeDist: (x, y) => Math.min(...dist(x, y)) };
+  return { s: (x, y) => soft(dist(x, y)) / rmax, soft: (x, y) => soft(dist(x, y)), edgeDist: (x, y) => Math.min(...dist(x, y)) };
 }
 
 // ── Terrain kinds ──────────────────────────────────────────────────────
@@ -119,16 +119,15 @@ export const TERRAINS = {
   volcano: {
     name: 'Volcano',
     params: [
-      P_('height', 'Height', 8, 40, 1, 24),
-      P_('width', 'Width', 12, 30, 0.5, 23),
+      P_('height', 'Height', 8, 40, 1, 16),
+      P_('width', 'Width', 12, 30, 0.5, 18),
       P_('crater', 'Crater', 2, 7, 0.5, 4.5),
       P_('wrinkles', 'Wrinkles', 0, 3, 0.1, 1.4),
     ],
     holesDefault: true,
     pillar: 0,
     fine: true,
-    band: 0.22,          // like the mountain: rises right from the edges
-    bandCurve: 3,
+    foot: { gain: 0.3 }, band: 0.3,   // like the mountain: a concave foot, gentle at the edges
     centre: (o, N) => [N.n2(4.1, 2.7) * 1.5, N.n2(6.3, 8.8) * 1.5],
     shape: (o, N) => {
       const c = TERRAINS.volcano.centre(o, N);
@@ -151,14 +150,15 @@ export const TERRAINS = {
     name: 'High Mountain',
     params: [
       P_('height', 'Height', 5, 45, 1, 28),
-      P_('width', 'Width', 10, 30, 0.5, 22),
+      P_('width', 'Width', 10, 30, 0.5, 18),
       P_('facets', 'Facets', 3, 9, 1, 5, ''),
       P_('peaks', 'Peaks', 1, 4, 1, 3, ''),
+      P_('rough', 'Lower ridges', 0, 6, 0.1, 3),
+      P_('detail', 'Ridge size', 3, 14, 0.5, 6),
     ],
     pillar: 0,
     fine: true,
-    band: 0.22,          // rises quickly from the edges, so the mountain fills the tile
-    bandCurve: 3,        // ...but still leaves the edge perfectly flat
+    foot: { gain: 0.3 }, band: 0.3,   // a concave foot: gentle at the edges, steepening inward, so the top stays big
     shape: (o, N) => {
       // Low-poly: each peak is a pyramid of flat faces (height falls linearly
       // with a polygonal distance), and the peaks are joined by taking the
@@ -168,7 +168,7 @@ export const TERRAINS = {
       const peaks = [...Array(Math.round(o.peaks))].map((_, p) => {
         const main = p === 0;
         const a = 2 * Math.PI * (p / Math.max(1, o.peaks - 1) + 0.3 * rnd(p, 1)) + 1;
-        const d = main ? 2.5 * rnd(p, 2) : o.width * (0.55 + 0.12 * rnd(p, 3));
+        const d = main ? 2.5 * rnd(p, 2) : o.width * (0.42 + 0.1 * rnd(p, 3));
         const c = [d * Math.cos(a), d * Math.sin(a)];
         const h = o.height * (main ? 1 : 0.55 + 0.2 * rnd(p, 4));
         const R = o.width * (main ? 1 : 0.5);                   // where the faces reach the ground
@@ -188,7 +188,11 @@ export const TERRAINS = {
           for (const f of pk.faces) m = Math.max(m, dx * f[0] + dy * f[1]);
           z = Math.max(z, pk.h * (1 - m));
         }
-        return z;
+        // lower slopes: the sharp crests and gullies of ridged noise, fading out towards the top
+        // so the upper mountain stays clean and faceted
+        const low = Math.pow(Math.max(0, 1 - z / o.height), 1.5);
+        const ridges = N.ridged(x / o.detail, y / o.detail, 4) - 0.4;
+        return Math.max(0, z + o.rough * ridges * low);
       };
     },
   },
@@ -211,10 +215,19 @@ export function terrainField(pent, kind, opts) {
   const C = centroid(pent.points);
   const N = makeNoise(o.seed);
   const T = TERRAINS[kind].shape(o, N);
-  const BAND = TERRAINS[kind].band ?? 0.5;
+  const BAND = TERRAINS[kind].band ?? 0.5, foot = TERRAINS[kind].foot;
   const height = (x, y) => {
     const w = ease(Math.min(1, ins.s(x, y) / BAND), TERRAINS[kind].bandCurve ?? 2);   // 0 → 1 with zero slope at both ends
-    const z = base(x, y) + (w > 0 ? w * T(x - C[0], y - C[1]) : 0);
+    let t = w > 0 ? T(x - C[0], y - C[1]) : 0;
+    if (foot && t > 0) {
+      // keep the terrain under a concave foot rising from the edge: flat at the edge and
+      // steepening inward (gain·d²), joined to the terrain by a smooth minimum, so the
+      // slopes start like the hill's and only the upper mountain keeps its full shape
+      const ramp = foot.gain * ins.soft(x, y) ** 2;
+      const k = 2, hdiff = Math.max(k - Math.abs(t - ramp), 0) / k;
+      t = Math.max(0, Math.min(t, ramp) - hdiff * hdiff * k / 4);
+    }
+    const z = base(x, y) + w * t;
     return Math.max(0.8, z);
   };
   const holes = (o.holes && TERRAINS[kind].holes)

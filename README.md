@@ -36,9 +36,9 @@ Live site: https://kynd.github.io/printable_geometries/
     shape underneath (0.3 mm clearance), downloaded upside down to print flat side down.
   - **Dune / Ocean** — a few long, smooth skewed waves that read as dunes or sea.
   - **Hill** — a rounded rise with one socket on top.
-  - **Volcano** — a steep cone with low-frequency gullies, a crater, and a socket in it for a smoke part
+  - **Volcano** — a cone (between the hill and the mountain in height) with low-frequency gullies, a crater, and a socket in it for a smoke part
     (a glowing, billowing plume or a flat-capped mushroom cloud; `demos/terrain-parts/?set=smoke`).
-  - **High Mountain** — a big low-poly peak: pyramids of flat faces meeting in sharp ridges, rising steeply from the edges.
+  - **High Mountain** — a big low-poly peak: pyramids of flat faces meeting in sharp ridges, ridged noise on the lower slopes, and a curved foot at the edges.
   - `?example` shows the sockets planted with parts, or the lake filled with water.
 - **Terrain parts** (`demos/terrain-parts/`, on the Plane page) — round trees, pines (tall and short), grass and rocks
   (small and large) on ⌀2.4 mm × 3.5 mm pegs for the ⌀2.8 mm sockets, printed peg-down; optionally limited to 45° overhangs.

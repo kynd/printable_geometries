@@ -18,7 +18,7 @@ const hasParts = !!T.holes, hasWater = kind === 'lake';
 const EXAMPLE_PARTS = {
   plane: ['pine-tall', 'round-tree-short', 'rock-small'],
   hill:  ['round-tree-short', 'pine-short', 'pine-tall'],
-  volcano: ['smoke-plume'],
+  volcano: ['smoke-tall'],
 };
 if (PARTS.some(p => p.id === params.get('part'))) EXAMPLE_PARTS[kind] = [params.get('part')];
 
@@ -57,8 +57,8 @@ const ui = sliders(document.getElementById('params'), SPECS, opts, () => rebuild
 const MAT = new THREE.MeshStandardMaterial({ color: 0xe0e0e0, roughness: 0.55, side: THREE.DoubleSide });
 const PART_MAT = new THREE.MeshStandardMaterial({ color: 0xbfc7b8, roughness: 0.6 });
 const PART_MATS = {
-  'smoke-plume': new THREE.MeshStandardMaterial({ color: 0xffc89a, emissive: 0xff7a2a, emissiveIntensity: 0.55, roughness: 0.7 }),   // glowing
-  'smoke-mushroom': new THREE.MeshStandardMaterial({ color: 0xb4b4b4, roughness: 0.9 }),
+  'smoke-tall': new THREE.MeshStandardMaterial({ color: 0xffc89a, emissive: 0xff7a2a, emissiveIntensity: 0.55, roughness: 0.7 }),   // glowing
+  'smoke-short': new THREE.MeshStandardMaterial({ color: 0xb4b4b4, roughness: 0.9 }),
 };
 const WATER_MAT = new THREE.MeshStandardMaterial({ color: 0x6fa8dc, roughness: 0.15, transparent: true, opacity: 0.85 });
 const tiles = [0].map(() => {

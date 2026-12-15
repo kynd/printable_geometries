@@ -13,7 +13,7 @@ import { SLOPE_DEFAULTS, slopeField, edgeHeight, ease, carveCavity } from './lan
 import { makeNoise } from './noise.js';
 import { closeWithPins, PIN_DEFAULTS } from './pins.js';
 
-export const HOLE = { r: 1.7, depth: 4 };    // sockets for the optional parts: ⌀3.4, like the alignment-pin sockets (pegs are ⌀3, like the pins)
+export const HOLE = { r: 1.4, depth: 4 };    // sockets for the optional parts: ⌀2.8, like the alignment-pin sockets (pegs are ⌀2.4, like the pins)
 
 const centroid = (P) => P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length], [0, 0]);
 const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];

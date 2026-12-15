@@ -11,7 +11,7 @@
 // `radius`. (Elephant's foot at its base is left to the slicer's compensation.)
 // Socket: the pin grown by `clearance` all round, with `headroom` more space
 // on top. Its top (`socketTop`) is
-//   'round'   a dome. Only its cap, ⌀ 1.41·r (2.4 mm at the defaults), is
+//   'round'   a dome. Only its cap, ⌀ 1.41·r (2.0 mm at the defaults), is
 //             steeper than 45°; the printer bridges that small a span without
 //             supports, and the headroom keeps any sag off the pin.
 //   'flat'    the dome up to 45°, then a flat ceiling: a plain bridge.
@@ -20,7 +20,7 @@
 import { carveCavity } from './landscape.js';
 
 export const PIN_DEFAULTS = {
-  radius: 1.5,        // pin radius (⌀3 mm)
+  radius: 1.2,        // pin radius (⌀2.4 mm, the same as the parts' pegs)
   height: 2,          // straight part of the pin, below the dome
   clearance: 0.2,     // socket is this much larger, radially and on top (FDM slip fit, e.g. Bambu Lab P2S, 0.4 mm nozzle)
   socketTop: 'round', // 'round' | 'flat' | 'pointed'

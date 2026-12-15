@@ -22,6 +22,9 @@ const NAV = [
       { label: 'With short smoke', href: '#with-short-smoke' }, { label: 'Smoke', href: '#smoke' }] },
   { label: 'High Mountain', href: 'landscape-blocks/mountain/', slug: 'landscape-blocks/mountain',
     subLinks: [{ label: 'High Mountain', href: '#mountain' }] },
+  { label: 'Print Sets', href: 'landscape-blocks/print-sets/', slug: 'landscape-blocks/print-sets',
+    subLinks: [{ label: 'Green set', href: '#green' }, { label: 'Yellow set', href: '#yellow' }, { label: 'Blue set', href: '#blue' },
+      { label: 'White set', href: '#white' }, { label: 'Red set', href: '#red' }] },
 ];
 
 const root = document.body.dataset.root || '';

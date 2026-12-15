@@ -241,4 +241,33 @@ for (const variant of ['equilateral']) for (const kind of ['plane', 'hill']) for
   if (!ok) { fail = true; console.log(`Holes vs pin sockets ${kind} ${variant} seed ${seed}: ${d.toFixed(2)} mm, FAIL`); }
 }
 console.log('Holes vs pin sockets: checked');
+
+// Print sets: every set fits the bed, every piece is closed, and no two pieces
+// come closer than 1.5 mm (vertex to vertex, seen from above)
+{
+  const { SETS, buildSet } = await import('../js/print-sets.js');
+  for (const s of SETS) {
+    const r = buildSet(s.id);
+    const closed = r.items.every(it => meshStats(it.mesh).badEdges === 0);
+    const cell = 2, grid = new Map();
+    r.items.forEach((it, i) => {
+      for (const p of it.mesh.positions) {
+        const x = p[0] + it.offset[0], y = p[1] + it.offset[1], k = `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push([x, y, i]);
+      }
+    });
+    let near = Infinity;
+    for (const [k, pts] of grid) {
+      const [cx, cy] = k.split(',').map(Number);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const other = grid.get(`${cx + dx},${cy + dy}`);
+        if (other) for (const a of pts) for (const b of other) if (a[2] !== b[2]) near = Math.min(near, Math.hypot(a[0] - b[0], a[1] - b[1]));
+      }
+    }
+    const ok = r.fits && closed && near >= 1.5;
+    if (!ok) fail = true;
+    console.log(`Print set ${s.id}: ${r.items.length} pieces, ${r.size.map(v => v.toFixed(0)).join(' × ')} mm, closest pieces ${near === Infinity ? '> 4' : near.toFixed(1)} mm, ${ok ? 'ok' : 'FAIL'}`);
+  }
+}
 if (fail) { console.error('Some solids failed checks'); process.exit(1); }

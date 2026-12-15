@@ -1,4 +1,4 @@
-// Optional parts that plug into the terrain sockets (⌀3.4 mm, 4 mm deep; pegs ⌀3 mm, the same as the alignment pins).
+// Optional parts that plug into the terrain sockets (⌀2.8 mm, 4 mm deep; pegs ⌀2.4 mm, the same as the alignment pins).
 // Every part stands on a peg slightly narrower than the socket and is printed
 // peg-down, as it stands. With `supportFree` the undersides are limited to 45°
 // overhangs, so nothing needs supports (canopies become teardrops, pine cones

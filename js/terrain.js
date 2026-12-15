@@ -13,7 +13,7 @@ import { SLOPE_DEFAULTS, slopeField, edgeHeight, ease, carveCavity } from './lan
 import { makeNoise } from './noise.js';
 import { closeWithPins, PIN_DEFAULTS } from './pins.js';
 
-export const HOLE = { r: 2, depth: 4 };      // sockets for the optional parts
+export const HOLE = { r: 1.4, depth: 4 };    // sockets for the optional parts (⌀2.8; pegs are ⌀2.4)
 
 const centroid = (P) => P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length], [0, 0]);
 const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
@@ -58,18 +58,18 @@ export const TERRAINS = {
     params: [
       P_('depth', 'Depth', 2, 9, 0.5, 6.5),
       P_('size', 'Size', 8, 17, 0.5, 13),
-      P_('wobble', 'Shore wobble', 0, 6, 0.5, 3),
-      P_('roughness', 'Roughness', 0, 2, 0.1, 0.6),
+      P_('wobble', 'Shore wobble', 0, 6, 0.5, 2),
+      P_('roughness', 'Roughness', 0, 2, 0.1, 0.3),
       P_('level', 'Water level', 3, 5, 0.1, 4.6),
     ],
     shape: (o, N) => {
       const c = [N.n2(3.1, 7.7) * 2, N.n2(5.3, 1.9) * 2];
       return (x, y) => {
-        // warp the distance to the centre with low-frequency noise for an uneven shore
-        const wx = x + o.wobble * N.fbm(x / 14, y / 14, 3), wy = y + o.wobble * N.fbm(x / 14 + 9.2, y / 14 - 4.1, 3);
+        // warp the distance to the centre with very low-frequency noise for a softly uneven shore
+        const wx = x + o.wobble * N.fbm(x / 26, y / 26, 1), wy = y + o.wobble * N.fbm(x / 26 + 9.2, y / 26 - 4.1, 1);
         const u = Math.hypot(wx - c[0], wy - c[1]) / o.size;
         const basin = ease(Math.min(1, (1 - Math.min(1, u)) / 0.55), 1.6);   // broad, flat-bottomed bowl
-        return -o.depth * basin + o.roughness * N.fbm(x / 11 + 3, y / 11 - 7, 3) * (1 - basin);
+        return -o.depth * basin + o.roughness * N.fbm(x / 22 + 3, y / 22 - 7, 1) * (1 - basin);
       };
     },
   },
@@ -267,9 +267,8 @@ export function buildTerrain(pent, kind, opts = {}) {
     }
     sockets.push({ x: c[0], y: c[1], floor: zf, top: height(c[0], c[1]) });
   });
-  const v = pent.variant === 'equilateral' ? '-equilateral' : '';
-  const id = `${kind}${v}-${o.seed}${o.pins ? '-pins' : ''}${o.hollow ? '-hollow' : ''}`;
-  return { id, name: `${TERRAINS[kind].name}${v ? ' (equilateral)' : ''}`, positions, triangles, topTriangles, smoothTriangles,
+  const id = `${kind}-${o.seed}${o.pins ? '-pins' : ''}${o.hollow ? '-hollow' : ''}`;
+  return { id, name: TERRAINS[kind].name, positions, triangles, topTriangles, smoothTriangles,
     cavity, sockets, options: o, height: Math.max(...positions.map(p => p[2])), field: F };
 }
 
@@ -361,8 +360,7 @@ export function buildWater(pent, opts = {}, { clearance = 0.3, edge = 0.8 } = {}
     const j = (i + 1) % NR;
     triangles.push([n + i, n + j, j], [n + i, j, i]);
   }
-  const v = pent.variant === 'equilateral' ? '-equilateral' : '';
-  const placed = { id: `lake-water${v}-${o.seed}`, name: 'Water', positions, triangles, topTriangles, smoothTriangles, level: L };
+  const placed = { id: `lake-water-${o.seed}`, name: 'Water', positions, triangles, topTriangles, smoothTriangles, level: L };
   // For printing: turned over about the x axis so the flat water surface is on the bed
   const print = { ...placed, positions: positions.map(([x, y, z]) => [x, -y, L - z]) };
   return { placed, print, level: L, area: Math.abs(ring.reduce((s, p, i) => s + p[0] * ring[(i + 1) % NR][1] - ring[(i + 1) % NR][0] * p[1], 0)) / 2 };

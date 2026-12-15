@@ -28,10 +28,10 @@
       </div>
       <div class="prose">
         <p>
-          Start from a single point with a <strong>120°</strong> angle. Go <strong>25&nbsp;mm</strong> down each side,
-          turn <strong>90°</strong>, go another <strong>25&nbsp;mm</strong>, then join the two ends.
-          The joining edge comes out at <strong>18.30&nbsp;mm</strong>, or (√3&nbsp;−&nbsp;1)&nbsp;×&nbsp;25,
-          and the two corners it makes are 120°. The pentagon is extruded to <strong>7&nbsp;mm</strong> and lies flat on the bed.
+          A pentagon with all five edges <strong>25&nbsp;mm</strong>. Start from the apex, go 25&nbsp;mm down each side,
+          turn <strong>90°</strong>, go another 25&nbsp;mm, then join the two ends. For the joining edge to come out at
+          25&nbsp;mm as well, the apex opens to <strong>131.4°</strong>, and the two corners at the bottom close to
+          <strong>114.3°</strong> each. The pentagon is extruded to <strong>7&nbsp;mm</strong> and lies flat on the bed.
         </p>
         <p>
           This is the pentagon of the Cairo tiling. <em>Tiling preview</em> shows sixteen copies:
@@ -60,44 +60,8 @@
         <p>
           The Cairo tiling, seen from above. Each tile has a partner across its short edge, and the pair is flanked
           by two more to form a cluster of four. Repeating that cluster along two directions covers the plane.
-          The pairs run in two perpendicular directions, which gives the pattern its woven look.
-        </p>
-      </div>
-    </section>
-
-    <div class="monologue">
-      <p>Or let all five edges be equal. The corners shift to make room, and the same pattern still closes.</p>
-    </div>
-
-    <section class="demo-section" id="equilateral-base">
-      <div class="demo-header">
-        <h2>Equilateral base</h2>
-        <a href="../../demos/base-shape/index.html?variant=equilateral" target="_blank" rel="noopener">open full size ↗</a>
-      </div>
-      <div class="demo-embed">
-        <iframe src="../../demos/base-shape/index.html?embedded&amp;variant=equilateral" title="Equilateral Base Demo" scrolling="no"></iframe>
-      </div>
-      <div class="prose">
-        <p>
-          All five edges are <strong>25&nbsp;mm</strong>. The two <strong>90°</strong> corners stay where they were.
-          The apex opens to <strong>131.4°</strong>, and the two corners at the bottom close to <strong>114.3°</strong> each.
-          It is the same <strong>7&nbsp;mm</strong> thick block, lying flat.
-        </p>
-      </div>
-    </section>
-
-    <section class="demo-section" id="equilateral-tiling">
-      <div class="demo-header">
-        <h2>Equilateral tiling</h2>
-        <a href="../../demos/base-shape-tiling/index.html?variant=equilateral" target="_blank" rel="noopener">open full size ↗</a>
-      </div>
-      <div class="demo-embed">
-        <iframe src="../../demos/base-shape-tiling/index.html?embedded&amp;variant=equilateral" title="Equilateral Tiling Demo" scrolling="no"></iframe>
-      </div>
-      <div class="prose">
-        <p>
-          The arrangement is the same as the base shape's, with four tiles meeting at each 90° corner and three at each of the others.
-          With all edges equal, the pentagons look nearly regular, so the woven pattern reads more softly.
+          The pairs run in two perpendicular directions, which gives the pattern its woven look; with all edges equal,
+          the pentagons look nearly regular, so the weave reads softly.
         </p>
       </div>
     </section>
@@ -116,7 +80,7 @@
       </div>
       <div class="prose">
         <p>
-          Both pentagons with a curved top. Seen from the side, each edge leaves its corners flat, rises,
+          The block with a curved top. Seen from the side, each edge leaves its corners flat, rises,
           and levels off again at its midpoint. The surface then rises from the edges towards the centre in the same way,
           flat where it leaves an edge and flat at the top. The corners stay at the block height, and every edge has the
           same profile, so neighbouring tiles meet without a step.
@@ -129,13 +93,14 @@
         <p>
           The sliders set the corner height, how far the edge midpoints and the centre rise above it,
           and how steep each curve is: 1 is a straight ramp, and higher values give a flatter start and finish
-          with a steeper middle. Each block downloads as its own OBJ with the current settings.
+          with a steeper middle. The block downloads as an OBJ with the current settings, with the
+          <a href="#alignment-pins">alignment pins</a> described below (<em>Alignment pins</em> turns them off).
         </p>
       </div>
     </section>
 
     <div class="monologue">
-      <p>To print them: four of each, nested on one plate, and hollow underneath where no one looks.</p>
+      <p>To print them: eight on one plate, nested, and hollow underneath where no one looks.</p>
     </div>
 
     <section class="demo-section" id="print-plate">
@@ -148,12 +113,12 @@
       </div>
       <div class="prose">
         <p>
-          Four base shapes and four equilateral shapes, with the sloped top, in one OBJ. Each set of four is laid out
-          as a cluster from its own tiling, so the pentagons nest into a compact, nearly hexagonal group. The tiles are
+          Eight blocks with the sloped top and alignment pins, in one OBJ. Each set of four is laid out
+          as a cluster from the tiling, so the pentagons nest into a compact, nearly hexagonal group. The tiles are
           then pushed apart until every pair is at least the <em>Gap</em> apart (3&nbsp;mm by default).
           The two groups are then slid together from every direction and placed where they take the least room,
-          which interlocks them like neighbouring clusters in the tiling: about 176&nbsp;×&nbsp;66&nbsp;mm in all,
-          against 192&nbsp;×&nbsp;71&nbsp;mm side by side. Keeping the blocks close also shortens the nozzle's
+          which interlocks them like neighbouring clusters in the tiling: about 185&nbsp;×&nbsp;64&nbsp;mm in all,
+          against 197&nbsp;×&nbsp;69&nbsp;mm side by side. Keeping the blocks close also shortens the nozzle's
           travel between them on every layer.
         </p>
         <p>
@@ -175,7 +140,7 @@
     </section>
 
     <div class="monologue">
-      <p>The equilateral pentagon, with a pin and a socket on every side so neighbouring blocks line up.</p>
+      <p>The block, with a pin and a socket on every side so neighbouring blocks line up.</p>
     </div>
 
     <section class="demo-section" id="alignment-pins">
@@ -252,6 +217,35 @@
           sizes marked on the front side. On the right is one joint, enlarged, with block A's pin in block B's socket
           and B's pin in A's. The white ring is the 0.2&nbsp;mm clearance.
         </p>
+      </div>
+    </section>
+
+    <div class="monologue">
+      <p>Before printing a whole plate, print two and push them together.</p>
+    </div>
+
+    <section class="demo-section" id="test-pair">
+      <div class="demo-header">
+        <h2>Test pair</h2>
+        <a href="../../demos/base-shape-plate/index.html?set=pair" target="_blank" rel="noopener">open full size ↗</a>
+      </div>
+      <div class="demo-embed">
+        <iframe src="../../demos/base-shape-plate/index.html?set=pair&amp;embedded" title="Test Pair Demo" scrolling="no"></iframe>
+      </div>
+      <div class="prose">
+        <p>
+          Two blocks, with the sloped top and alignment pins, laid out as neighbours in the tiling: the sides facing
+          each other across the gap are the ones that join, so after printing, slide them straight together.
+          They take about 69&nbsp;×&nbsp;46&nbsp;mm and roughly 12&nbsp;g, a short print to check the fit.
+          <em>Download test pair OBJ</em> saves both in one file, with the settings shown; the menu switches back to the
+          full plate of eight.
+        </p>
+        <div class="page-note">
+          <p>
+            Check two things: the pin slides in without force, and the blocks don't shift sideways once together.
+            Every side has the same pin and socket, so one good side means they all are.
+          </p>
+        </div>
       </div>
     </section>
 

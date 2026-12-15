@@ -10,12 +10,11 @@ const canvas  = document.getElementById('canvas');
 const playBtn = document.getElementById('play-btn');
 const tileBtn = document.getElementById('tile-btn');
 const lblInfo = document.getElementById('lbl-info');
-const labels  = document.getElementById('labels');
 const panel   = document.getElementById('params');
 const W = canvas.width, H = canvas.height;
 
 // ── Parameters and sliders ──────────────────────────────────────────────
-const opts = { ...SLOPE_DEFAULTS };
+const opts = { ...SLOPE_DEFAULTS, pins: true };
 const SLIDERS = [
   { key: 'thickness',   label: 'Corner height', min: 3, max: 12, step: 0.5, unit: 'mm' },
   { key: 'edgeRise',    label: 'Edge rise',     min: 0, max: 10, step: 0.5, unit: 'mm' },
@@ -72,10 +71,9 @@ zUp.add(grid);
 // ── The two blocks, each with its own tiling patch ──────────────────────
 const MAT  = new THREE.MeshStandardMaterial({ color: 0xe0e0e0, roughness: 0.5 });
 const DIMM = new THREE.MeshStandardMaterial({ color: 0x5a5a5a, roughness: 0.6 });
-const SPREAD = { single: 27, tiled: 95 };
 
-const kinds = ['base', 'equilateral'].map((variant, k) => {
-  const pent = cairoPentagon({ edge: 25, variant });
+const kinds = [0].map(() => {
+  const pent = cairoPentagon({ edge: 25 });
   const patch = cairoPatch(pent);
   const patchCenter = patch.reduce((s, T) => [s[0] + T[2] / patch.length, s[1] + T[3] / patch.length], [0, 0]);
   const group = new THREE.Group();
@@ -92,23 +90,21 @@ const kinds = ['base', 'equilateral'].map((variant, k) => {
   }
   tiles.visible = false;
   group.add(tiles);
-  const label = Object.assign(document.createElement('span'), { className: 'dim name', textContent: variant === 'base' ? 'Base shape' : 'Equilateral' });
-  labels.appendChild(label);
-  return { variant, pent, patchCenter, group, geo, tiles, label, side: k === 0 ? -1 : 1, mesh: null };
+  return { pent, patchCenter, group, geo, tiles, mesh: null };
 });
 
 function rebuild() {
   for (const k of kinds) {
     k.mesh = buildSloped(k.pent, opts);
-    // Display: smooth normals on the curved top, flat normals on walls and bottom
+    // Display: smooth normals on the curved top (and pins), flat normals on walls and bottom
     const pos = k.mesh.positions, tris = k.mesh.triangles;
     const top = new THREE.BufferGeometry();
     top.setAttribute('position', new THREE.Float32BufferAttribute(pos.flat(), 3));
-    top.setIndex(tris.slice(0, k.mesh.topTriangles).flat());
+    top.setIndex(tris.slice(0, k.mesh.smoothTriangles ?? k.mesh.topTriangles).flat());
     top.computeVertexNormals();
     const topFlat = top.toNonIndexed();
     const rest = new THREE.BufferGeometry();
-    rest.setAttribute('position', new THREE.Float32BufferAttribute(tris.slice(k.mesh.topTriangles).flat().flatMap(i => pos[i]), 3));
+    rest.setAttribute('position', new THREE.Float32BufferAttribute(tris.slice(k.mesh.smoothTriangles ?? k.mesh.topTriangles).flat().flatMap(i => pos[i]), 3));
     rest.computeVertexNormals();
     const P = new Float32Array([...topFlat.attributes.position.array, ...rest.attributes.position.array]);
     const N = new Float32Array([...topFlat.attributes.normal.array, ...rest.attributes.normal.array]);
@@ -126,31 +122,19 @@ function rebuild() {
 function layout() {
   const tiled = tileBtn.classList.contains('active');
   for (const k of kinds) {
-    const x = k.side * (tiled ? SPREAD.tiled : SPREAD.single);
     const c = tiled ? k.patchCenter : [0, 0];
-    k.group.position.set(x - c[0], -c[1], 0);
+    k.group.position.set(-c[0], -c[1], 0);
     k.tiles.visible = tiled;
   }
-  distGoal = tiled ? 430 : 175;
+  distGoal = tiled ? 300 : 110;
 }
 
 for (const s of SLIDERS) {
   document.getElementById(`sl-${s.key}`).addEventListener('input', e => { opts[s.key] = +e.target.value; rebuild(); });
 }
 tileBtn.addEventListener('click', () => { tileBtn.classList.toggle('active'); layout(); });
-
-// ── Labels under each block ─────────────────────────────────────────────
-const tmp = new THREE.Vector3();
-function placeLabels() {
-  const r = canvas.getBoundingClientRect(), wr = canvas.parentElement.getBoundingClientRect();
-  for (const k of kinds) {
-    const c = tileBtn.classList.contains('active') ? k.patchCenter : [0, 0];
-    tmp.set(k.group.position.x + c[0], k.group.position.y + c[1] - 26, 0).applyMatrix4(zUp.matrixWorld).project(camera);
-    k.label.style.left = `${(tmp.x * 0.5 + 0.5) * r.width + r.left - wr.left}px`;
-    k.label.style.top  = `${(-tmp.y * 0.5 + 0.5) * r.height + r.top - wr.top}px`;
-    k.label.style.display = tileBtn.classList.contains('active') ? 'none' : '';
-  }
-}
+const pinsBtn = document.getElementById('pins-btn');
+pinsBtn.addEventListener('click', () => { opts.pins = !opts.pins; pinsBtn.classList.toggle('active', opts.pins); rebuild(); });
 
 // ── Download ────────────────────────────────────────────────────────────
 function download(k) {
@@ -159,8 +143,7 @@ function download(k) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-document.getElementById('dl-base').addEventListener('click', () => download(kinds[0]));
-document.getElementById('dl-eq').addEventListener('click', () => download(kinds[1]));
+document.getElementById('dl-btn').addEventListener('click', () => download(kinds[0]));
 
 // ── Play / loop ─────────────────────────────────────────────────────────
 function setPlaying(on) {
@@ -171,7 +154,7 @@ function setPlaying(on) {
 playBtn.addEventListener('click', () => setPlaying(!controls.autoRotate));
 setPlaying(false);
 
-let distGoal = 175;
+let distGoal = 110;
 rebuild();
 layout();
 
@@ -181,7 +164,6 @@ function frame() {
   if (Math.abs(off.length() - distGoal) > 0.5) camera.position.copy(controls.target).add(off);
   controls.update();
   renderer.render(scene, camera);
-  placeLabels();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

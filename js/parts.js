@@ -1,8 +1,8 @@
-// Optional parts that plug into the terrain sockets (2 mm radius, 4 mm deep).
+// Optional parts that plug into the terrain sockets (⌀2.8 mm, 4 mm deep).
 // Every part stands on a peg slightly narrower than the socket and is printed
 // peg-down, as it stands. With `supportFree` the undersides are limited to 45°
-// overhangs, so nothing needs supports (canopies become teardrops, pine tiers
-// get sloped undersides, rocks sit on a short cone).
+// overhangs, so nothing needs supports (canopies become teardrops, pine cones
+// get 45° undersides, rocks sit on a short cone).
 import { makeNoise } from './noise.js';
 import { HOLE } from './terrain.js';
 
@@ -112,34 +112,35 @@ export function buildPart(id, { seed = 1, supportFree = true } = {}) {
         if (peg(z)) return PEG.r;
         const v = (z - zc) / Hc;
         const canopy = Math.abs(v) < 1 ? Rc * Math.sqrt(1 - v * v) : 0;
-        // lumpy, like a bunch of leaves
-        const bump = 1 + 0.16 * N.n3(Math.cos(a) * 1.3, Math.sin(a) * 1.3, z / 4) + 0.06 * N.n3(Math.cos(a) * 4, Math.sin(a) * 4, z / 1.5);
+        // a few soft, broad lumps
+        const bump = 1 + 0.13 * N.n3(Math.cos(a) * 0.7, Math.sin(a) * 0.7, z / 9);
         return Math.max(PEG.r * 0.95, canopy * bump);
       },
       ox: (z) => peg(z) ? 0 : (supportFree ? 0.2 : 0.5) * N.n2(z / 12, 1.5) * Math.min(1, (z - Z) / 4),   // a slight lean
       oy: (z) => peg(z) ? 0 : (supportFree ? 0.2 : 0.5) * N.n2(z / 12, 7.5) * Math.min(1, (z - Z) / 4),
     });
   } else if (id.startsWith('pine')) {
+    // a stack of plain cones: two for the tall pine, one for the short
     const tall = id.endsWith('tall');
-    const tiers = tall ? 4 : 3, trunk = tall ? 2.5 : 2, R0 = tall ? 7 : 6, H = tall ? 24 : 15;
-    // support-free: each tier gets a 45° underside, so the tiers start that much higher
-    const skirt = supportFree ? R0 - PEG.r : 0;
-    const z0 = Z + trunk + skirt, th = H / (tiers * 0.72);     // tiers overlap by ~30%
-    const top = z0 + H;
-    const zs = [0, Z, ...range(Z + 0.3, top - 0.2, 0.3)];
+    const trunk = 2, cones = tall ? [[7, 12], [5, 10]] : [[6, 13]];   // [radius, height] from the bottom up
+    // support-free: each cone gets a 45° underside, so it starts that much higher
+    const skirt = (R) => supportFree ? R - PEG.r : 0;
+    const tiers = [];
+    let zb = Z + trunk + skirt(cones[0][0]);
+    cones.forEach(([R, h], i) => {
+      tiers.push({ zb, R, h });
+      zb += h * 0.5;                         // the next cone starts halfway up this one
+    });
+    const last = tiers[tiers.length - 1], top = last.zb + last.h;
+    const zs = [0, Z, ...range(Z + 0.25, top - 0.25, 0.25)];
     mesh = lathe({
       zs, apex: top, segs: 40, supportFree,
       r: (a, z) => {
         if (peg(z)) return PEG.r;
-        let r = z < z0 - skirt + 0.6 ? PEG.r * 0.95 : 0.6;
-        for (let i = 0; i < tiers; i++) {
-          const zb = z0 + i * (H - th) / Math.max(1, tiers - 1) * 1.0;
-          const Rb = R0 * (1 - 0.55 * i / Math.max(1, tiers - 1));
-          // branch tips: a gentle ripple round each tier
-          const ripple = 1 + 0.07 * Math.sin(8 * a + i * 1.7) + 0.06 * N.n3(Math.cos(a), Math.sin(a), i * 2.1);
-          if (z >= zb && z <= zb + th) r = Math.max(r, Rb * (1 - (z - zb) / th) * ripple);
-          else if (supportFree && z < zb && z > zb - Rb * ripple) r = Math.max(r, Rb * ripple - (zb - z));   // 45° underside
-
+        let r = z < tiers[0].zb ? PEG.r * 0.95 : 0.05;
+        for (const t of tiers) {
+          if (z >= t.zb && z <= t.zb + t.h) r = Math.max(r, t.R * (1 - (z - t.zb) / t.h));
+          else if (supportFree && z < t.zb && z > t.zb - t.R) r = Math.max(r, t.R - (t.zb - z));   // 45° underside
         }
         return r;
       },

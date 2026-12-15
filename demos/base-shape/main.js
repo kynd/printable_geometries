@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildBase, cairoPatch, describePentagon, fmtAngle, VARIANTS } from '../../js/landscape.js';
+import { buildBase, cairoPatch, describePentagon, fmtAngle } from '../../js/landscape.js';
 import { toOBJ } from '../../js/printable.js';
 
 const PLAY_ICON  = '<svg viewBox="0 0 10 12" fill="currentColor" width="14" height="14"><polygon points="1,0 10,6 1,12"/></svg>';
@@ -15,9 +15,7 @@ const labels  = document.getElementById('labels');
 const W = canvas.width, H = canvas.height;
 
 // ── Geometry (mm, Z up) ─────────────────────────────────────────────────
-const params  = new URLSearchParams(location.search);
-const variant = VARIANTS[params.get('variant')] ? params.get('variant') : 'base';
-const base = buildBase({ edge: 25, variant });
+const base = buildBase({ edge: 25 });
 const pent = base.pentagon;
 lblInfo.textContent = `${describePentagon(pent)} · ${base.thickness} mm thick`;
 document.getElementById('lbl-name').textContent = base.name;

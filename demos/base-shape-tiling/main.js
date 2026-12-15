@@ -1,11 +1,8 @@
 // Top view of the base shape tiled in the Cairo pattern: black lines on white.
-import { cairoPentagon, cairoTiles, applyT, describePentagon, VARIANTS } from '../../js/landscape.js';
+import { cairoPentagon, cairoTiles, applyT, describePentagon } from '../../js/landscape.js';
 
 const svg = document.getElementById('view');
-const params  = new URLSearchParams(location.search);
-const variant = VARIANTS[params.get('variant')] ? params.get('variant') : 'base';
-const pent = cairoPentagon({ edge: 25, variant });
-if (variant !== 'base') document.querySelector('.shape-label-name').textContent = `${VARIANTS[variant].name} tiling — top view`;
+const pent = cairoPentagon({ edge: 25 });
 
 // Visible area in mm (16:9), centred on the origin; y flipped so +y is up
 const VW = 300, VH = VW * 9 / 16;

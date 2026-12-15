@@ -1,13 +1,11 @@
 // Alignment pins: the sloped base with a pin and a socket on every side.
-//   ?variant=base   the base pentagon (default: equilateral)
 import * as THREE from 'three';
-import { cairoPentagon, cairoLattice, buildSloped, slopeField, SLOPE_DEFAULTS, VARIANTS } from '../../js/landscape.js';
+import { cairoPentagon, cairoLattice, buildSloped, slopeField, SLOPE_DEFAULTS } from '../../js/landscape.js';
 import { PIN_DEFAULTS, sideFeatures } from '../../js/pins.js';
 import { toOBJ, meshStats } from '../../js/printable.js';
 import { setupScene, meshGeometry, sliders, download, playButton, barButton, barSep, barSpacer, PLA_DENSITY } from '../../js/demo-common.js';
 
 const params = new URLSearchParams(location.search);
-let variant = params.get('variant') === 'base' ? 'base' : 'equilateral';
 
 const canvas = document.getElementById('canvas');
 const bar = document.getElementById('bar');
@@ -19,10 +17,6 @@ const opts = { ...SLOPE_DEFAULTS, hollow: true, ...PIN_DEFAULTS, explode: 6 };
 let cluster = true;
 
 const dlBtn = barButton(bar, 'Download OBJ', { active: true });
-const sel = Object.assign(document.createElement('select'), { className: 'bar-select' });
-sel.innerHTML = `<option value="equilateral">Equilateral</option><option value="base">Base shape</option>`;
-sel.value = variant;
-bar.appendChild(sel);
 const topSel = Object.assign(document.createElement('select'), { className: 'bar-select', title: 'Socket top' });
 topSel.innerHTML = `<option value="round">Round socket top</option><option value="flat">Round, flat-topped socket</option><option value="pointed">Pointed socket top (45°)</option>`;
 topSel.value = ['round', 'flat', 'pointed'].includes(params.get('top')) ? params.get('top') : PIN_DEFAULTS.socketTop;
@@ -88,7 +82,7 @@ function rebuild() {
   pending = true;
   requestAnimationFrame(() => {
     pending = false;
-    pent = cairoPentagon({ variant });
+    pent = cairoPentagon();
     const pins = { radius: opts.radius, height: opts.height, clearance: opts.clearance, socketTop: topSel.value };
     mesh = buildSloped(pent, { ...opts, pins });
     meshGeometry(mesh, mesh.smoothTriangles, geo);
@@ -103,7 +97,7 @@ function rebuild() {
       const sk = sideFeatures(L, { ...PIN_DEFAULTS, ...pins })[0], u = sk.uc / L;
       roof = Math.min(roof, top(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u) - sk.apex);
     });
-    lblName.textContent = `${VARIANTS[variant].name} with alignment pins`;
+    lblName.textContent = 'Base Shape with alignment pins';
     lblInfo.textContent = [
       `pin ⌀${(2 * opts.radius).toFixed(1)} × ${(opts.height + opts.radius).toFixed(1)} mm`,
       `socket ⌀${(2 * (opts.radius + opts.clearance)).toFixed(1)} mm, ${{ round: 'round top', flat: 'round top with a flat ceiling', pointed: '45° cone top' }[topSel.value]}`,
@@ -115,7 +109,6 @@ function rebuild() {
   });
 }
 
-sel.addEventListener('change', () => { variant = sel.value; rebuild(); });
 topSel.addEventListener('change', rebuild);
 clusterBtn.addEventListener('click', () => { cluster = !cluster; clusterBtn.classList.toggle('active', cluster); ui.row('explode').style.opacity = cluster ? 1 : 0.35; place(); frame(); });
 hollowBtn.addEventListener('click', () => { opts.hollow = !opts.hollow; hollowBtn.classList.toggle('active', opts.hollow); rebuild(); });

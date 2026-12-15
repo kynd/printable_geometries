@@ -3,7 +3,7 @@
 // Usage: node tools/check.mjs
 import { SOLIDS } from '../js/polyhedra.js';
 import { buildPrintable, meshStats } from '../js/printable.js';
-import { buildBase, buildSloped, cairoPentagon, printPlate, slopeField, SLOPE_DEFAULTS } from '../js/landscape.js';
+import { buildBase, buildSloped, cairoPentagon, printPlate, testPair, slopeField, SLOPE_DEFAULTS } from '../js/landscape.js';
 import { TERRAINS, buildTerrain, buildWater, terrainField, HOLE } from '../js/terrain.js';
 import { PARTS, buildPart } from '../js/parts.js';
 import { PIN_DEFAULTS, sideFeatures } from '../js/pins.js';
@@ -71,8 +71,8 @@ for (const def of SOLIDS) {
 console.table(rows);
 
 // Base shapes: closed prism, 7 mm thick on z = 0, expected angles and edges
-for (const [variant, angles, eq25] of [['base', [120, 90, 120, 120, 90], 4], ['equilateral', [131.41, 90, 114.30, 114.30, 90], 5]]) {
-  const b = buildBase({ variant }), st = meshStats(b), pent = b.pentagon;
+for (const [variant, angles, eq25] of [['equilateral', [131.41, 90, 114.30, 114.30, 90], 5]]) {
+  const b = buildBase(), st = meshStats(b), pent = b.pentagon;
   const zs = b.positions.map(p => p[2]);
   const ok = st.badEdges === 0 && st.volume > 0 && Math.min(...zs) === 0 && Math.max(...zs) === 7 &&
     pent.angles.every((a, i) => Math.abs(a - angles[i]) < 0.01) &&
@@ -82,19 +82,19 @@ for (const [variant, angles, eq25] of [['base', [120, 90, 120, 120, 90], 4], ['e
 }
 
 // Sloped tops: closed mesh at default, flat and extreme settings; flat equals the plain block
-for (const variant of ['base', 'equilateral']) {
-  const pent = cairoPentagon({ variant });
+for (const variant of ['equilateral']) {
+  const pent = cairoPentagon();
   for (const o of [{}, { edgeRise: 0, centerRise: 0 }, { thickness: 3, edgeRise: 10, centerRise: 0, edgeCurve: 6, centerCurve: 1 }]) {
     const m = buildSloped(pent, o), st = meshStats(m);
-    const flatOk = o.edgeRise === 0 ? Math.abs(st.volume - meshStats(buildBase({ variant, thickness: m.options.thickness })).volume) < 1e-6 : true;
+    const flatOk = o.edgeRise === 0 ? Math.abs(st.volume - meshStats(buildBase({ thickness: m.options.thickness })).volume) < 1e-6 : true;
     const ok = st.badEdges === 0 && st.volume > 0 && Math.min(...m.positions.map(p => p[2])) === 0 && flatOk;
     if (!ok) { fail = true; console.log(`Sloped ${variant} ${JSON.stringify(o)}: FAIL`); }
   }
   console.log(`Sloped ${variant}: ok`);
 }
 // Hollow undersides: closed meshes, roof and walls respected, lighter than solid
-for (const variant of ['base', 'equilateral']) {
-  const pent = cairoPentagon({ variant });
+for (const variant of ['equilateral']) {
+  const pent = cairoPentagon();
   const solid = meshStats(buildSloped(pent)).volume;
   for (const ceiling of ['follow', 'flat']) for (const pillar of [0, 3]) {
     const m = buildSloped(pent, { hollow: true, ceiling, pillar }), st = meshStats(m);
@@ -110,10 +110,17 @@ for (const layout of ['nested', 'side']) {
   if (!ok) fail = true;
   console.log(`Print plate (${layout}): ${p.tiles.length} tiles, ${p.size.map(v => v.toFixed(1)).join(' × ')} mm, min gap ${p.minGap.toFixed(2)} mm, ${ok ? 'ok' : 'FAIL'}`);
 }
+// Test pair: 2 tiles, the gap apart, laid along x
+{
+  const p = testPair({ gap: 3 });
+  const ok = p.tiles.length === 2 && Math.abs(p.minGap - 3) < 0.05 && p.size[0] > p.size[1];
+  if (!ok) fail = true;
+  console.log(`Test pair: ${p.size.map(v => v.toFixed(1)).join(' × ')} mm, gap ${p.minGap.toFixed(2)} mm, ${ok ? 'ok' : 'FAIL'}`);
+}
 // Terrains: closed meshes; the surface meets every edge at the base's height
 // with zero slope; sockets clear of the edges and of each other
-for (const variant of ['base', 'equilateral']) {
-  const pent = cairoPentagon({ variant });
+for (const variant of ['equilateral']) {
+  const pent = cairoPentagon();
   const P = pent.points;
   for (const kind of Object.keys(TERRAINS)) for (const seed of [1, 2]) for (const hollow of [false, true]) {
     const m = buildTerrain(pent, kind, { seed, hollow });
@@ -176,8 +183,8 @@ for (const p of PARTS) for (const supportFree of [true, false]) {
 }
 // Alignment pins: closed; volume changes by five half pins minus five half
 // sockets; each socket's dome stays under the top surface
-for (const variant of ['equilateral', 'base']) for (const hollow of [false, true]) for (const pins of [{}, { clearance: 0.1 }, { radius: 1, height: 1.2 }, { radius: 1.8, clearance: 0.25 }, { socketTop: 'flat' }, { socketTop: 'pointed' }, { socketTop: 'pointed', radius: 1.8, clearance: 0.25 }]) {
-  const pent = cairoPentagon({ variant });
+for (const variant of ['equilateral']) for (const hollow of [false, true]) for (const pins of [{}, { clearance: 0.1 }, { radius: 1, height: 1.2 }, { radius: 1.8, clearance: 0.25 }, { socketTop: 'flat' }, { socketTop: 'pointed' }, { socketTop: 'pointed', radius: 1.8, clearance: 0.25 }]) {
+  const pent = cairoPentagon();
   const pin = { ...PIN_DEFAULTS, ...pins };
   const m = buildSloped(pent, { hollow, pins: pin });
   const st = meshStats(m);
@@ -221,8 +228,8 @@ for (const variant of ['equilateral', 'base']) for (const hollow of [false, true
   console.log(`Pins ${variant}${hollow ? ' hollow' : ''} ${JSON.stringify(pins)}: ${(st.volume / 1000).toFixed(2)} cm³, roof over socket ${roof.toFixed(2)} mm${hollow ? '' : `, worst overhang ${worst.toFixed(1)}°`}${skf.bridge ? `, socket cap bridge ${skf.bridge.toFixed(1)} mm` : ''}${m.cavity ? `, bridge ${m.cavity.bridge.toFixed(1)} mm` : ''}, ${ok ? 'ok' : 'FAIL'}`);
 }
 // Terrain sockets (holes) keep clear of the pin sockets
-for (const variant of ['equilateral', 'base']) for (const kind of ['plane', 'hill']) for (const seed of [1, 2, 3]) {
-  const pent = cairoPentagon({ variant });
+for (const variant of ['equilateral']) for (const kind of ['plane', 'hill']) for (const seed of [1, 2, 3]) {
+  const pent = cairoPentagon();
   const { holes } = terrainField(pent, kind, { seed });
   let d = Infinity;
   pent.points.forEach((a, e) => {

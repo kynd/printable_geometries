@@ -1,13 +1,11 @@
 // Top view of the alignment pins, cut 1 mm above the bed: the whole block on
 // the left, one joint between two blocks enlarged on the right.
-//   ?variant=base   the base pentagon (default: equilateral)
-import { cairoPentagon, VARIANTS } from '../../js/landscape.js';
+import { cairoPentagon } from '../../js/landscape.js';
 import { PIN_DEFAULTS, sideFeatures } from '../../js/pins.js';
 
 const svg = document.getElementById('view');
 const params = new URLSearchParams(location.search);
-const variant = params.get('variant') === 'base' ? 'base' : 'equilateral';
-const pent = cairoPentagon({ variant });
+const pent = cairoPentagon();
 const p = PIN_DEFAULTS;
 const Z = 1;                                          // height of the cut
 const Rs = p.radius + p.clearance;
@@ -69,7 +67,7 @@ path(outline.map(toL), 'fill="#f2f2f2" stroke="#000" stroke-width="1.6"');
   text(at(pin.uc + 2.6, 2.4), 'pin', 'text-anchor="start" class="t-ui" font-size="15"');
   text(at(L / 2, w + 5.2), 'this side, seen from the front: socket left, pin right', 'text-anchor="middle" class="t-ui" font-size="15" fill="#555"');
 }
-text([O1[0], 90], `${VARIANTS[variant].name} — cut ${Z} mm above the bed`, 'text-anchor="middle" class="t-ui" font-size="20"');
+text([O1[0], 90], `Base Shape — cut ${Z} mm above the bed`, 'text-anchor="middle" class="t-ui" font-size="20"');
 
 // ── Right: one joint, enlarged ──────────────────────────────────────────
 line([980, 120], [980, 960], 'stroke="#ddd" stroke-width="1"');
@@ -103,6 +101,6 @@ lab([-off + rPin * c45, -rPin * c45], [-off + 2.4, -2.4], 'pin of B in socket of
 text([O2[0], 90], `One joint between two blocks, enlarged ×${(S2 / S1).toFixed(1)}`, 'text-anchor="middle" class="t-ui" font-size="20"');
 svg.innerHTML = el.join('');
 
-document.getElementById('lbl-name').textContent = `Alignment pins — top view (${VARIANTS[variant].name})`;
+document.getElementById('lbl-name').textContent = 'Alignment pins — top view';
 document.getElementById('lbl-info').textContent =
   `pin ⌀${f2(2 * p.radius)} mm, ${f2(p.height)} mm + dome · socket ⌀${(2 * Rs).toFixed(1)} mm with a round top · side by side at each midpoint, touching · dimensions in mm`;

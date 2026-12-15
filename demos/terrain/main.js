@@ -1,4 +1,4 @@
-// Terrain demo: one terrain kind on both pentagons, side by side.
+// Terrain demo: one terrain kind on the base shape.
 //   ?kind=plane|lake|dune|hill|mountain   which terrain
 //   ?example                              start with the parts / water shown
 import * as THREE from 'three';
@@ -13,10 +13,10 @@ const kind = TERRAINS[params.get('kind')] ? params.get('kind') : 'hill';
 const T = TERRAINS[kind];
 const hasParts = !!T.holes, hasWater = kind === 'lake';
 
-// Parts shown in the sockets in the examples, per pentagon
+// Parts shown in the sockets in the examples
 const EXAMPLE_PARTS = {
-  plane: { base: ['round-tree-tall', 'grass', 'rock-large'], equilateral: ['pine-tall', 'round-tree-short', 'rock-small'] },
-  hill:  { base: ['pine-tall', 'pine-short', 'round-tree-tall'], equilateral: ['round-tree-short', 'pine-short', 'pine-tall'] },
+  plane: ['pine-tall', 'round-tree-short', 'rock-small'],
+  hill:  ['round-tree-short', 'pine-short', 'pine-tall'],
 };
 
 const canvas = document.getElementById('canvas');
@@ -29,14 +29,8 @@ const { camera, controls, zUp } = setupScene(canvas);
 const opts = terrainDefaults(kind);
 let showExtras = params.has('example');
 
-const dl = {
-  base: barButton(bar, 'OBJ: base', { active: true }),
-  equilateral: barButton(bar, 'OBJ: equilateral', { active: true }),
-};
-let dlWater = null;
-if (hasWater) {
-  dlWater = { base: barButton(bar, 'Water: base', { active: true }), equilateral: barButton(bar, 'Water: equilateral', { active: true }) };
-}
+const dlBtn = barButton(bar, 'Download OBJ', { active: true });
+const dlWater = hasWater ? barButton(bar, 'Download water', { active: true }) : null;
 barSep(bar);
 const seedBtn = barButton(bar, 'New shape');
 const holesBtn = hasParts ? barButton(bar, 'Holes', { active: opts.holes }) : null;
@@ -60,12 +54,10 @@ const ui = sliders(document.getElementById('params'), SPECS, opts, () => rebuild
 const MAT = new THREE.MeshStandardMaterial({ color: 0xe0e0e0, roughness: 0.55, side: THREE.DoubleSide });
 const PART_MAT = new THREE.MeshStandardMaterial({ color: 0xbfc7b8, roughness: 0.6 });
 const WATER_MAT = new THREE.MeshStandardMaterial({ color: 0x6fa8dc, roughness: 0.15, transparent: true, opacity: 0.85 });
-const SPREAD = 22;
-const tiles = ['base', 'equilateral'].map((variant, i) => {
-  const pent = cairoPentagon({ variant });
+const tiles = [0].map(() => {
+  const pent = cairoPentagon();
   const C = pent.points.reduce((s, p) => [s[0] + p[0] / 5, s[1] + p[1] / 5], [0, 0]);
-  const outer = new THREE.Group();                 // placed side by side
-  outer.position.set((i ? 1 : -1) * SPREAD, 0, 0);
+  const outer = new THREE.Group();
   const inner = new THREE.Group();                 // pentagon centred
   inner.position.set(-C[0], -C[1], 0);
   outer.add(inner);
@@ -74,7 +66,8 @@ const tiles = ['base', 'equilateral'].map((variant, i) => {
   inner.add(mesh);
   const extras = new THREE.Group();
   inner.add(extras);
-  return { variant, pent, outer, inner, mesh, extras, seedOffset: i, terrain: null, water: null };
+  // seed offset 1 keeps the shapes these pages have always shown
+  return { pent, outer, inner, mesh, extras, seedOffset: 1, terrain: null, water: null };
 });
 
 const partCache = new Map();
@@ -101,7 +94,7 @@ function build(t) {
   }
   if (hasParts && showExtras) {
     t.terrain.sockets.forEach((s, k) => {
-      const id = EXAMPLE_PARTS[kind][t.variant][k % 3];
+      const id = EXAMPLE_PARTS[kind][k % 3];
       const m = new THREE.Mesh(partGeometry(id), PART_MAT);
       m.position.set(s.x, s.y, s.floor + (HOLE.depth - PEG.len));
       m.rotation.z = k * 2.1;
@@ -134,10 +127,10 @@ function frameCamera() {
 }
 
 function updateInfo() {
-  lblName.textContent = `${T.name} — base and equilateral`;
+  lblName.textContent = T.name;
   const bits = tiles.map(t => {
     const vol = meshStats(t.terrain).volume;
-    let s = `${t.variant}: ${t.terrain.height.toFixed(1)} mm tall, ≈ ${(vol / 1000 * PLA_DENSITY).toFixed(1)} g`;
+    let s = `${t.terrain.height.toFixed(1)} mm tall, ≈ ${(vol / 1000 * PLA_DENSITY).toFixed(1)} g`;
     if (t.terrain.cavity) s += `, bridge ≈ ${t.terrain.cavity.bridge.toFixed(1)} mm`;
     if (t.water) s += `, water ${t.water.area.toFixed(0)} mm² at ${t.water.level.toFixed(1)} mm`;
     return s;
@@ -166,12 +159,10 @@ pinsBtn.addEventListener('click', () => { opts.pins = !opts.pins; pinsBtn.classL
 hollowBtn.addEventListener('click', () => { opts.hollow = !opts.hollow; hollowBtn.classList.toggle('active', opts.hollow); rebuild(); });
 flipBtn.addEventListener('click', () => { flipBtn.classList.toggle('active'); applyFlip(); });
 
-for (const t of tiles) {
-  dl[t.variant].addEventListener('click', () => download(`${t.terrain.id}.obj`, toOBJ([{ mesh: t.terrain }])));
-  dlWater?.[t.variant].addEventListener('click', () => {
-    if (!t.water) return;
-    download(`${t.water.print.id}.obj`, toOBJ([{ mesh: t.water.print }]));
-  });
-}
+const [tile] = tiles;
+dlBtn.addEventListener('click', () => download(`${tile.terrain.id}.obj`, toOBJ([{ mesh: tile.terrain }])));
+dlWater?.addEventListener('click', () => {
+  if (tile.water) download(`${tile.water.print.id}.obj`, toOBJ([{ mesh: tile.water.print }]));
+});
 
 rebuild();

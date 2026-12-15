@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { cairoPentagon, buildSloped, printPlate, transformMesh, SLOPE_DEFAULTS } from '../../js/landscape.js';
+import { cairoPentagon, buildSloped, printPlate, testPair, transformMesh, SLOPE_DEFAULTS } from '../../js/landscape.js';
 import { PIN_DEFAULTS } from '../../js/pins.js';
 import { toOBJ, meshStats } from '../../js/printable.js';
 
@@ -15,12 +15,15 @@ const pinsBtn   = document.getElementById('pins-btn');
 const flipBtn   = document.getElementById('flip-btn');
 const ceilSel   = document.getElementById('ceiling-sel');
 const layoutSel = document.getElementById('layout-sel');
+const setSel    = document.getElementById('set-sel');
+const dlBtn     = document.getElementById('dl-plate');
 const lblInfo   = document.getElementById('lbl-info');
 const panel     = document.getElementById('params');
 const W = canvas.width, H = canvas.height;
 
 // ── Parameters and sliders ──────────────────────────────────────────────
-const opts = { ...SLOPE_DEFAULTS, hollow: true, pins: true, gap: 3, layout: 'nested' };
+const opts = { ...SLOPE_DEFAULTS, hollow: true, pins: true, gap: 3, layout: 'nested',
+  set: new URLSearchParams(location.search).get('set') === 'pair' ? 'pair' : 'plate' };
 const SLIDERS = [
   { key: 'thickness',   label: 'Corner height', min: 3, max: 12, step: 0.5, unit: 'mm' },
   { key: 'edgeRise',    label: 'Edge rise',     min: 0, max: 10, step: 0.5, unit: 'mm' },
@@ -78,7 +81,7 @@ grid.position.z = -0.1;
 zUp.add(grid);
 
 const MAT = new THREE.MeshStandardMaterial({ color: 0xe0e0e0, roughness: 0.5, side: THREE.DoubleSide });
-const kinds = Object.fromEntries(['base', 'equilateral'].map(v => [v, { pent: cairoPentagon({ variant: v }), geo: new THREE.BufferGeometry(), mesh: null }]));
+const kind = { pent: cairoPentagon(), geo: new THREE.BufferGeometry(), mesh: null };
 const tileObjs = [];
 const tilesGroup = new THREE.Group();   // flipped as a whole to show the underside
 zUp.add(tilesGroup);
@@ -103,43 +106,52 @@ function updateGeometry(k) {
   [smooth, sFlat, rest].forEach(g => g.dispose());
 }
 
+// Camera distance for the current set
+let framedSize = null;
+function frameFor(size) {
+  const key = size.map(v => Math.round(v / 20)).join();
+  if (framedSize === key) return;
+  framedSize = key;
+  const d = Math.max(size[0], size[1] * 16 / 9) * 1.55 + 40;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  camera.position.copy(controls.target).addScaledVector(dir, d);
+}
+
 function updateLayout() {
   // pins stand out of the sides: keep them at least 1 mm off the neighbouring block
   const gap = opts.pins ? Math.max(opts.gap, PIN_DEFAULTS.radius + 1) : opts.gap;
-  layout = printPlate({ gap, layout: opts.layout });
+  layout = opts.set === 'pair' ? testPair({ gap }) : printPlate({ gap, layout: opts.layout });
   while (tileObjs.length) tilesGroup.remove(tileObjs.pop());
   for (const t of layout.tiles) {
     const outer = new THREE.Group();
     outer.position.set(t.T[2], t.T[3], 0);
     outer.rotation.z = Math.atan2(t.T[1], t.T[0]);
-    outer.add(new THREE.Mesh(kinds[t.variant].geo, MAT));
+    outer.add(new THREE.Mesh(kind.geo, MAT));
     tilesGroup.add(outer);
     tileObjs.push(outer);
   }
   plate.scale.set(layout.size[0] + 16, layout.size[1] + 16, 1);
+  frameFor(layout.size);
   applyFlip();
 }
 
 function applyFlip() {
   // Turn the whole plate over about its x axis, resting on the tallest point
   const flipped = flipBtn.classList.contains('active');
-  const h = Math.max(...Object.values(kinds).map(k => k.mesh.height));
+  const h = kind.mesh.height;
   tilesGroup.rotation.x = flipped ? Math.PI : 0;
   tilesGroup.position.z = flipped ? h : 0;
 }
 
 function updateInfo() {
-  let vol = 0, solidVol = 0, bridge = 0;
-  for (const v of ['base', 'equilateral']) {
-    const k = kinds[v];
-    vol += 4 * meshStats(k.mesh).volume;
-    solidVol += 4 * meshStats(buildSloped(k.pent, { ...opts, hollow: false })).volume;   // same pins, no cavity
-    if (k.mesh.cavity) bridge = Math.max(bridge, k.mesh.cavity.bridge);
-  }
+  const n = layout.tiles.length;
+  const vol = n * meshStats(kind.mesh).volume;
+  const solidVol = n * meshStats(buildSloped(kind.pent, { ...opts, hollow: false })).volume;   // same pins, no cavity
+  const bridge = kind.mesh.cavity ? kind.mesh.cavity.bridge : 0;
   const grams = vol / 1000 * PLA_DENSITY;
   const parts = [
     `plate ${layout.size[0].toFixed(0)} × ${layout.size[1].toFixed(0)} mm`,
-    `8 blocks · ${(vol / 1000).toFixed(1)} cm³ ≈ ${grams.toFixed(0)} g PLA at 100% infill`,
+    `${n} blocks · ${(vol / 1000).toFixed(1)} cm³ ≈ ${grams.toFixed(0)} g PLA at 100% infill`,
   ];
   if (opts.hollow) parts.push(`${((1 - vol / solidVol) * 100).toFixed(0)}% less than solid · longest bridge ≈ ${bridge.toFixed(1)} mm`);
   lblInfo.textContent = parts.join(' · ');
@@ -147,6 +159,10 @@ function updateInfo() {
     document.getElementById(`val-${s.key}`).textContent = `${(+opts[s.key]).toFixed(1)}${s.unit ? ' ' + s.unit : ''}`;
     if (s.hollow) document.getElementById(`row-${s.key}`).style.opacity = opts.hollow ? 1 : 0.35;
   }
+  layoutSel.disabled = opts.set === 'pair';
+  layoutSel.style.opacity = opts.set === 'pair' ? 0.35 : 1;
+  document.getElementById('lbl-name').textContent = opts.set === 'pair' ? 'Test pair' : 'Print plate';
+  dlBtn.textContent = opts.set === 'pair' ? 'Download test pair OBJ' : 'Download plate OBJ';
   ceilSel.disabled = !opts.hollow;
   ceilSel.style.opacity = opts.hollow ? 1 : 0.35;
 }
@@ -157,7 +173,7 @@ function rebuild({ relayout = false } = {}) {
   pending = true;
   requestAnimationFrame(() => {
     pending = false;
-    Object.values(kinds).forEach(updateGeometry);
+    updateGeometry(kind);
     if (relayout || !layout) updateLayout(); else applyFlip();
     updateInfo();
   });
@@ -173,20 +189,17 @@ pinsBtn.addEventListener('click', () => { opts.pins = !opts.pins; pinsBtn.classL
 hollowBtn.addEventListener('click', () => { opts.hollow = !opts.hollow; hollowBtn.classList.toggle('active', opts.hollow); rebuild(); });
 ceilSel.value = opts.ceiling;
 ceilSel.addEventListener('change', () => { opts.ceiling = ceilSel.value; rebuild(); });
+setSel.value = opts.set;
+setSel.addEventListener('change', () => { opts.set = setSel.value; rebuild({ relayout: true }); });
 layoutSel.value = opts.layout;
 layoutSel.addEventListener('change', () => { opts.layout = layoutSel.value; rebuild({ relayout: true }); });
 flipBtn.addEventListener('click', () => { flipBtn.classList.toggle('active'); applyFlip(); });
 
-// ── Download: all 8 blocks as separate objects in one OBJ ───────────────
-document.getElementById('dl-plate').addEventListener('click', () => {
-  const counts = { base: 0, equilateral: 0 };
-  const items = layout.tiles.map(t => {
-    const k = kinds[t.variant];
-    counts[t.variant]++;
-    return { mesh: transformMesh(k.mesh, t.T, `${k.mesh.id}-${counts[t.variant]}`) };
-  });
+// ── Download: all blocks as separate objects in one OBJ ─────────────────
+dlBtn.addEventListener('click', () => {
+  const items = layout.tiles.map((t, i) => ({ mesh: transformMesh(kind.mesh, t.T, `${kind.mesh.id}-${i + 1}`) }));
   const url = URL.createObjectURL(new Blob([toOBJ(items)], { type: 'text/plain' }));
-  const name = `plate-base-shapes-4x2${opts.pins ? '-pins' : ''}${opts.hollow ? '-hollow' : ''}.obj`;
+  const name = `${opts.set === 'pair' ? 'test-pair-base-shapes' : 'plate-base-shapes-8'}${opts.pins ? '-pins' : ''}${opts.hollow ? '-hollow' : ''}.obj`;
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

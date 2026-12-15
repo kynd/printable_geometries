@@ -41,7 +41,7 @@
     <canvas id="canvas" width="1920" height="1080"></canvas>
     <div id="overlay">
       <div class="shape-label">
-        <span class="shape-label-name" id="lbl-name">Print plate — 4 of each</span>
+        <span class="shape-label-name" id="lbl-name">Print plate</span>
         <span class="shape-label-fn" id="lbl-info"></span>
       </div>
       <span class="hint">drag to orbit · scroll to zoom</span>
@@ -51,6 +51,10 @@
     <div id="ctrl-bar" class="ctrl-bar">
       <div class="ctrl-bar-r1">
         <button id="dl-plate" class="bar-btn active">Download plate OBJ</button>
+        <select id="set-sel" class="bar-select" aria-label="Blocks">
+          <option value="plate">8 blocks</option>
+          <option value="pair">Test pair (2 blocks)</option>
+        </select>
         <select id="layout-sel" class="bar-select" aria-label="Layout">
           <option value="nested">Groups interlocked</option>
           <option value="side">Groups side by side</option>

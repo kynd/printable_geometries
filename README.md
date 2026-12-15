@@ -11,15 +11,15 @@ Live site: https://kynd.github.io/printable_geometries/
   each fitted inside a 25 mm diameter sphere, with a 2 mm diameter × 2 mm deep hole centred on every face.
   All solids rest on their largest face at z = 0 and can be downloaded one by one or as a single plate (6 × 3 grid, 30 mm pitch).
 
-- **Landscape Blocks → Base Shape** (`landscape-blocks/base-shape/`, demo `demos/base-shape/`) — a 7 mm thick pentagonal tile:
-  from a 120° point go 25 mm down each side, turn 90°, go 25 mm, join the ends (18.30 mm). It is the Cairo tiling pentagon;
+- **Landscape Blocks → Base Shape** (`landscape-blocks/base-shape/`, demo `demos/base-shape/`) — a 7 mm thick pentagonal tile
+  with all five edges 25 mm and angles 131.4°, 90°, 114.3°, 114.3°, 90° (an equilateral Cairo tiling pentagon);
   the demo previews a 16-tile patch. A second demo (`demos/base-shape-tiling/`) draws the tiling from above, black lines on white.
-  Both demos take `?variant=equilateral` for the equilateral version (all edges 25 mm; angles 131.4°, 90°, 114.3°, 114.3°, 90°),
-  shown as a second pair of demos on the same page. A third demo (`demos/base-shape-sloped/`) gives both pentagons a curved top
+  A third demo (`demos/base-shape-sloped/`) gives it a curved top
   (edges rise to their midpoints, the surface rises to the centre, zero slope at both ends of each curve; one smooth
   height field with zero slope across every edge, so tiles join smoothly) with sliders and OBJ export.
-  A fourth demo (`demos/base-shape-plate/`) exports a print plate: 4 of each pentagon nested as tiling clusters with a set gap, the two clusters interlocked (or side by side),
+  A fourth demo (`demos/base-shape-plate/`) exports a print plate: 8 blocks as two tiling clusters with a set gap, interlocked (or side by side),
   optionally hollow underneath (45° support-free cavity with a central pillar; about a third less material).
+  With `?set=pair` (or the menu) it exports a test pair instead: two neighbouring blocks, joining sides facing each other.
 
 - **Alignment pins** (`demos/base-shape-pins/`, top view `demos/base-shape-pins-top/`, on the Base Shape page) — on every
   side, at the bottom, a ⌀3 mm pin (2 mm + dome) just right of the midpoint, touching a socket
@@ -31,15 +31,15 @@ Live site: https://kynd.github.io/printable_geometries/
   terrain tiles on both pentagons that keep the sloped Base Shape's edges exactly (same heights, zero slope across every edge),
   so any terrain tile joins any other. The terrain is added inside, faded in from the edges, and shaped with seeded noise
   (`New shape` draws new noise). All can be hollow underneath, as on the print plate.
-  - **Plane** — the base surface with three 2 mm radius × 4 mm sockets in an uneven triangle.
-  - **Basin / Lake** — a bowl with a noisy shore, plus a separate water insert: flat on top at the water level, the basin's
+  - **Plane** — the base surface with three ⌀2.8 mm × 4 mm sockets in an uneven triangle.
+  - **Basin / Lake** — a smooth bowl with a softly uneven shore, plus a separate water insert: flat on top at the water level, the basin's
     shape underneath (0.3 mm clearance), downloaded upside down to print flat side down.
   - **Dune / Ocean** — skewed, meandering waves that read as dunes or sea.
   - **Hill** — a rounded rise with three sockets on its slopes.
   - **High Mountain** — a steep peak carved with ridged noise.
   - `?example` shows the sockets planted with parts, or the lake filled with water.
 - **Terrain parts** (`demos/terrain-parts/`, on the Plane page) — round trees, pines (tall and short), grass and rocks
-  (small and large) on 3.6 mm × 3.5 mm pegs for the sockets, printed peg-down; optionally limited to 45° overhangs.
+  (small and large) on ⌀2.4 mm × 3.5 mm pegs for the ⌀2.8 mm sockets, printed peg-down; optionally limited to 45° overhangs.
 
 OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 

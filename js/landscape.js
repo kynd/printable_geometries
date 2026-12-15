@@ -1,12 +1,10 @@
 // Landscape blocks: flat prisms (units: mm, Z up, lying on z = 0).
 import { closeWithPins, PIN_DEFAULTS } from './pins.js';
 
-// Cairo-type pentagons, corners A (apex), B, C, D, E counter-clockwise,
-// with 90° at B and E and AB = BC = DE = EA = edge.
-//  variant 'base':        A = C = D = 120°. These angles force BC + CD = √3·AB,
-//                         so CD = (√3 − 1)·edge (18.30 mm for 25 mm).
-//  variant 'equilateral': all five edges equal; then A ≈ 131.41°, C = D ≈ 114.30°.
-// Both tile the plane (Cairo tiling) by quarter turns about B and E.
+// The base shape: an equilateral Cairo-type pentagon, corners A (apex), B, C,
+// D, E counter-clockwise, with 90° at B and E and all five edges `edge` long;
+// then A ≈ 131.41° and C = D ≈ 114.30°. It tiles the plane (Cairo tiling) by
+// quarter turns about B and E.
 function walkPentagon(lengths, apex) {
   const c = (360 - apex) / 2, turns = [90, 180 - c, 180 - c, 90]; // exterior turns at B, C, D, E
   const pts = [[0, 0]]; let d = 0;
@@ -18,23 +16,17 @@ function walkPentagon(lengths, apex) {
   return pts;
 }
 
-export const VARIANTS = {
-  base:        { id: 'base-shape',             name: 'Base Shape' },
-  equilateral: { id: 'base-shape-equilateral', name: 'Equilateral Base Shape' },
-};
+export const SHAPE = { id: 'base-shape', name: 'Base Shape' };
 
-export function cairoPentagon({ edge = 25, variant = 'base' } = {}) {
-  let apex = 120, walk = [edge, edge, (Math.sqrt(3) - 1) * edge, edge]; // AB, BC, CD, DE
-  if (variant === 'equilateral') {
-    walk = [edge, edge, edge, edge];
-    // Solve the apex angle so the closing edge EA also equals `edge`
-    let lo = 100, hi = 170;
-    for (let k = 0; k < 200; k++) {
-      const m = (lo + hi) / 2, e = walkPentagon(walk, m)[4];
-      if (Math.hypot(e[0], e[1]) > edge) lo = m; else hi = m;
-    }
-    apex = (lo + hi) / 2;
+export function cairoPentagon({ edge = 25 } = {}) {
+  const walk = [edge, edge, edge, edge];   // AB, BC, CD, DE
+  // Solve the apex angle so the closing edge EA also equals `edge`
+  let lo = 100, hi = 170;
+  for (let k = 0; k < 200; k++) {
+    const m = (lo + hi) / 2, e = walkPentagon(walk, m)[4];
+    if (Math.hypot(e[0], e[1]) > edge) lo = m; else hi = m;
   }
+  const apex = (lo + hi) / 2;
   // Walk A→B→C→D→E; E→A closes the outline
   let pts = walkPentagon(walk, apex);
   // Centre on the centroid and point corner A along +y
@@ -49,7 +41,7 @@ export function cairoPentagon({ edge = 25, variant = 'base' } = {}) {
     const u = [p[0] - q[0], p[1] - q[1]], w = [r[0] - q[0], r[1] - q[1]];
     return Math.acos((u[0] * w[0] + u[1] * w[1]) / Math.hypot(...u) / Math.hypot(...w)) * 180 / Math.PI;
   });
-  return { points: pts, names: ['A', 'B', 'C', 'D', 'E'], lengths, angles, variant };
+  return { points: pts, names: ['A', 'B', 'C', 'D', 'E'], lengths, angles };
 }
 
 // Short text descriptions used by the demos
@@ -76,9 +68,9 @@ export function buildPrism(points, thickness, { id = 'prism', name = 'Prism' } =
   return { id, name, positions, triangles };
 }
 
-export function buildBase({ edge = 25, thickness = 7, variant = 'base' } = {}) {
-  const pent = cairoPentagon({ edge, variant });
-  return { ...buildPrism(pent.points, thickness, VARIANTS[variant]), pentagon: pent, thickness };
+export function buildBase({ edge = 25, thickness = 7 } = {}) {
+  const pent = cairoPentagon({ edge });
+  return { ...buildPrism(pent.points, thickness, SHAPE), pentagon: pent, thickness };
 }
 
 export const applyT = (T, [x, y]) => [T[0] * x - T[1] * y + T[2], T[1] * x + T[0] * y + T[3]];
@@ -211,7 +203,7 @@ export function buildSloped(pent, opts = {}) {
     else triangles.push([top(i, j), top(i + 1, j), top(i + 1, j + 1)], [top(i, j), top(i + 1, j + 1), top(i, j + 1)]);
   }
   const topTriangles = triangles.length;     // the curved top
-  const id = `${pent.variant === 'equilateral' ? 'base-shape-equilateral' : 'base-shape'}-sloped`
+  const id = 'base-shape-sloped'
     + (o.pins ? '-pins' : '') + (o.hollow ? '-hollow' : '');
   if (o.pins) {
     // walls with alignment pins and sockets (js/pins.js)
@@ -315,10 +307,10 @@ export function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M
   return { inner: I, bridge, in0, innerCount: inner.length };
 }
 
-// ── Print plate: 4 of each pentagon, packed as tiling clusters ─────────
+// ── Print plate: 8 blocks, packed as two tiling clusters of four ───────
 // Each group of four comes from the tiling cluster (so it nests tightly);
 // the tiles are pushed apart from the cluster centre until every pair is at
-// least `gap` mm apart. Returns tiles as { variant, T: [cos, sin, tx, ty] }.
+// least `gap` mm apart. Returns tiles as { T: [cos, sin, tx, ty] }.
 function polyDist(A, B) {
   const segPt = (p, a, b) => {
     const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -333,18 +325,18 @@ function polyDist(A, B) {
   return d;
 }
 
-function spreadCluster(pent, gap) {
-  const { cluster } = cairoLattice(pent);
+function spreadCluster(pent, gap, count = 4) {
+  const cluster = cairoLattice(pent).cluster.slice(0, count);
   const polys = (lam) => {
     const cs = cluster.map(T => applyT(T, [0, 0]));
-    const cc = cs.reduce((s, c) => [s[0] + c[0] / 4, s[1] + c[1] / 4], [0, 0]);
+    const cc = cs.reduce((s, c) => [s[0] + c[0] / count, s[1] + c[1] / count], [0, 0]);
     return cluster.map((T, k) => {
       const U = [T[0], T[1], T[2] + (cs[k][0] - cc[0]) * lam, T[3] + (cs[k][1] - cc[1]) * lam];
       return { T: U, poly: pent.points.map(p => applyT(U, p)) };
     });
   };
   const minGap = (lam) => { const t = polys(lam); let m = Infinity;
-    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) m = Math.min(m, polyDist(t[a].poly, t[b].poly)); return m; };
+    for (let a = 0; a < count; a++) for (let b = a + 1; b < count; b++) m = Math.min(m, polyDist(t[a].poly, t[b].poly)); return m; };
   let lo = 0, hi = 2;
   for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; if (minGap(mid) >= gap) hi = mid; else lo = mid; }
   return polys(hi);
@@ -399,11 +391,11 @@ function nestle(polys1, polys2, gap) {
 
 // layout: 'nested' (the two clusters interlocked) or 'side' (side by side)
 export function printPlate({ gap = 3, layout = 'nested' } = {}) {
-  const groups = ['base', 'equilateral'].map(variant => {
-    const pent = cairoPentagon({ variant });
+  const pent = cairoPentagon();
+  const groups = [0, 1].map(() => {
     const tiles = spreadCluster(pent, gap);
     const xs = tiles.flatMap(t => t.poly.map(p => p[0])), ys = tiles.flatMap(t => t.poly.map(p => p[1]));
-    return { variant, pent, tiles, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    return { tiles, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
   });
   const [g1, g2] = groups;
   const shift = (g, dx, dy) => { g.tiles.forEach(t => { t.T = [t.T[0], t.T[1], t.T[2] + dx, t.T[3] + dy]; t.poly = t.poly.map(p => [p[0] + dx, p[1] + dy]); }); };
@@ -444,9 +436,30 @@ export function printPlate({ gap = 3, layout = 'nested' } = {}) {
   const polys = groups.flatMap(g => g.tiles.map(t => t.poly));
   for (let a = 0; a < polys.length; a++) for (let b = a + 1; b < polys.length; b++) minGap = Math.min(minGap, polyDist(polys[a], polys[b]));
   return {
-    tiles: groups.flatMap(g => g.tiles.map(t => ({ variant: g.variant, T: t.T }))),
+    tiles: groups.flatMap(g => g.tiles.map(t => ({ T: t.T }))),
     size: [box[2] - box[0], box[3] - box[1]], minGap, hull: hullArea(all),
   };
+}
+
+// A test pair: a block and its neighbour across one side, as in the tiling,
+// moved apart to `gap` mm and turned so the pair lies along x. Printed and
+// pushed together along that side, they show how well the pins fit.
+export function testPair({ gap = 3 } = {}) {
+  const pent = cairoPentagon();
+  const tiles = spreadCluster(pent, gap, 2);
+  const cs = tiles.map(t => applyT(t.T, [0, 0]));
+  const r = -Math.atan2(cs[1][1] - cs[0][1], cs[1][0] - cs[0][0]), c = Math.cos(r), sn = Math.sin(r);
+  const mid = [(cs[0][0] + cs[1][0]) / 2, (cs[0][1] + cs[1][1]) / 2];
+  const out = tiles.map(t => {
+    const T = [t.T[0], t.T[1], t.T[2] - mid[0], t.T[3] - mid[1]];
+    return { T: [c * T[0] - sn * T[1], sn * T[0] + c * T[1], c * T[2] - sn * T[3], sn * T[2] + c * T[3]] };
+  });
+  const all = out.flatMap(t => pent.points.map(p => applyT(t.T, p)));
+  const box = [Math.min(...all.map(p => p[0])), Math.min(...all.map(p => p[1])), Math.max(...all.map(p => p[0])), Math.max(...all.map(p => p[1]))];
+  const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+  out.forEach(t => { t.T[2] -= cx; t.T[3] -= cy; });
+  const polys = out.map(t => pent.points.map(p => applyT(t.T, p)));
+  return { tiles: out, size: [box[2] - box[0], box[3] - box[1]], minGap: polyDist(polys[0], polys[1]) };
 }
 
 // Place a mesh with a 2D transform [cos, sin, tx, ty] (rotation about z)

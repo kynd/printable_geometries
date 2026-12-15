@@ -9,9 +9,14 @@
 //
 // Pin: a cylinder `height` mm tall with a hemispherical top, radius `radius`,
 // narrowed at 45° for its first `chamfer` mm (against elephant's foot).
-// Socket: the pin grown by `clearance` all round, ending in a 45° cone instead
-// of a dome so its ceiling prints without supports. Everything else on the pin
-// and socket is vertical or overhangs by 45° at most.
+// Socket: the pin grown by `clearance` all round, with `headroom` more space
+// on top. Its top (`socketTop`) is
+//   'round'   a dome. Only its cap, ⌀ 1.41·r (2.4 mm at the defaults), is
+//             steeper than 45°; the printer bridges that small a span without
+//             supports, and the headroom keeps any sag off the pin.
+//   'flat'    the dome up to 45°, then a flat ceiling: a plain bridge.
+//   'pointed' a 45° cone, nothing steeper than 45° at all.
+// Everything else on the pin and socket is vertical or overhangs by 45° at most.
 import { carveCavity } from './landscape.js';
 
 export const PIN_DEFAULTS = {
@@ -19,6 +24,8 @@ export const PIN_DEFAULTS = {
   height: 2,          // straight part of the pin, below the dome
   clearance: 0.2,     // socket is this much larger, radially and on top (FDM slip fit, e.g. Bambu Lab P2S, 0.4 mm nozzle)
   chamfer: 0.3,       // the pin narrows by this much at the bed (45°)
+  socketTop: 'round', // 'round' | 'flat' | 'pointed'
+  headroom: 0.2,      // extra space over the pin in a round or flat socket, for sag
   segments: 16,       // around the half circle
   domeRings: 6,
 };
@@ -37,13 +44,27 @@ export function sideFeatures(L, p = PIN_DEFAULTS) {
     const a = (k + 1) / K * Math.PI / 2;
     return [R * Math.cos(a), H + R * Math.sin(a)];
   });
-  // 45° cone around the grown dome (a sphere of radius Rs at height Hs)
-  const zc = Hs + Rs * (Math.SQRT2 - 1);
-  const cone = [...Array(K - 1)].map((_, k) => [Rs * (1 - (k + 1) / K), zc + Rs * (k + 1) / K]);
+  let top, apex, zd;
+  if (p.socketTop === 'pointed') {
+    // 45° cone around the grown dome (a sphere of radius Rs at height Hs)
+    zd = Hs + Rs * (Math.SQRT2 - 1);
+    top = [...Array(K - 1)].map((_, k) => [Rs * (1 - (k + 1) / K), zd + Rs * (k + 1) / K]);
+    apex = zd + Rs;
+  } else {
+    // dome of radius Rs centred at zd; rings at even angles with one at 45°
+    zd = Hs + (p.headroom ?? 0.2);
+    const h = Math.max(1, Math.round(K / 2)), angles = [];
+    for (let k = 1; k <= h; k++) angles.push(k / h * Math.PI / 4);
+    if (p.socketTop !== 'flat') for (let k = 1; k < h; k++) angles.push(Math.PI / 4 + k / h * Math.PI / 4);
+    top = angles.map(a => [Rs * Math.cos(a), zd + Rs * Math.sin(a)]);
+    // flat: the apex sits (a hair above) the 45° ring, closing it with a flat disc
+    apex = p.socketTop === 'flat' ? zd + Rs * Math.SQRT1_2 + 0.005 : zd + Rs;
+  }
   const socket = {
     kind: 'socket', uc: u0 - Rs, out: -1,
     // rings 1 and 2 (z = ch, z = H) of the socket's pin-side edge are shared with the pin
-    rings: [[Rs, 0], [Rs, ch], [Rs, H], [Rs, zc], ...cone], apex: zc + Rs,
+    rings: [[Rs, 0], [Rs, ch], [Rs, H], [Rs, zd], ...top], apex,
+    zd, bridge: p.socketTop === 'pointed' ? 0 : 2 * Rs * Math.SQRT1_2,   // width of the part steeper than 45°
   };
   const pin = {
     kind: 'pin', uc: u0 + R, out: 1,

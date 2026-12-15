@@ -110,4 +110,4 @@ svg.innerHTML = el.join('');
 
 document.getElementById('lbl-name').textContent = `Alignment pins — top view (${VARIANTS[variant].name})`;
 document.getElementById('lbl-info').textContent =
-  `pin ⌀${f2(2 * p.radius)} mm, ${f2(p.height)} mm + dome · socket ⌀${(2 * Rs).toFixed(1)} mm with a 45° cone top · side by side at each midpoint, touching · dimensions in mm`;
+  `pin ⌀${f2(2 * p.radius)} mm, ${f2(p.height)} mm + dome · socket ⌀${(2 * Rs).toFixed(1)} mm with a round top · side by side at each midpoint, touching · dimensions in mm`;

@@ -23,6 +23,10 @@ const sel = Object.assign(document.createElement('select'), { className: 'bar-se
 sel.innerHTML = `<option value="equilateral">Equilateral</option><option value="base">Base shape</option>`;
 sel.value = variant;
 bar.appendChild(sel);
+const topSel = Object.assign(document.createElement('select'), { className: 'bar-select', title: 'Socket top' });
+topSel.innerHTML = `<option value="round">Round socket top</option><option value="flat">Round, flat-topped socket</option><option value="pointed">Pointed socket top (45°)</option>`;
+topSel.value = ['round', 'flat', 'pointed'].includes(params.get('top')) ? params.get('top') : PIN_DEFAULTS.socketTop;
+bar.appendChild(topSel);
 barSep(bar);
 const clusterBtn = barButton(bar, 'Four together', { active: cluster });
 const hollowBtn = barButton(bar, 'Hollow underside', { active: opts.hollow });
@@ -86,7 +90,7 @@ function rebuild() {
   requestAnimationFrame(() => {
     pending = false;
     pent = cairoPentagon({ variant });
-    const pins = { radius: opts.radius, height: opts.height, clearance: opts.clearance, chamfer: opts.chamfer };
+    const pins = { radius: opts.radius, height: opts.height, clearance: opts.clearance, chamfer: opts.chamfer, socketTop: topSel.value };
     mesh = buildSloped(pent, { ...opts, pins });
     meshGeometry(mesh, mesh.smoothTriangles, geo);
     place();
@@ -103,7 +107,8 @@ function rebuild() {
     lblName.textContent = `${VARIANTS[variant].name} with alignment pins`;
     lblInfo.textContent = [
       `pin ⌀${(2 * opts.radius).toFixed(1)} × ${(opts.height + opts.radius).toFixed(1)} mm`,
-      `socket ⌀${(2 * (opts.radius + opts.clearance)).toFixed(1)} mm with a 45° cone top`,
+      `socket ⌀${(2 * (opts.radius + opts.clearance)).toFixed(1)} mm, ${{ round: 'round top', flat: 'round top with a flat ceiling', pointed: '45° cone top' }[topSel.value]}`,
+      ...(topSel.value === 'pointed' ? [] : [`${(Math.SQRT2 * (opts.radius + opts.clearance)).toFixed(1)} mm bridge at its top`]),
       `side by side at each midpoint`,
       `${mesh.height.toFixed(1)} mm tall · ≈ ${(st.volume / 1000 * PLA_DENSITY).toFixed(1)} g`,
       roof < 1 ? `⚠ only ${roof.toFixed(1)} mm over the socket` : `${roof.toFixed(1)} mm over the socket`,
@@ -112,6 +117,7 @@ function rebuild() {
 }
 
 sel.addEventListener('change', () => { variant = sel.value; rebuild(); });
+topSel.addEventListener('change', rebuild);
 clusterBtn.addEventListener('click', () => { cluster = !cluster; clusterBtn.classList.toggle('active', cluster); ui.row('explode').style.opacity = cluster ? 1 : 0.35; place(); frame(); });
 hollowBtn.addEventListener('click', () => { opts.hollow = !opts.hollow; hollowBtn.classList.toggle('active', opts.hollow); rebuild(); });
 flipBtn.addEventListener('click', () => { flipBtn.classList.toggle('active'); applyFlip(); });

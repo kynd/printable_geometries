@@ -176,7 +176,7 @@ for (const p of PARTS) for (const supportFree of [true, false]) {
 }
 // Alignment pins: closed; volume changes by five half pins minus five half
 // sockets; each socket's dome stays under the top surface
-for (const variant of ['equilateral', 'base']) for (const hollow of [false, true]) for (const pins of [{}, { clearance: 0.1, chamfer: 0.1 }, { radius: 1.8, clearance: 0.25 }]) {
+for (const variant of ['equilateral', 'base']) for (const hollow of [false, true]) for (const pins of [{}, { clearance: 0.1, chamfer: 0.1 }, { radius: 1.8, clearance: 0.25 }, { socketTop: 'flat' }, { socketTop: 'pointed' }, { socketTop: 'pointed', radius: 1.8, clearance: 0.25 }]) {
   const pent = cairoPentagon({ variant });
   const pin = { ...PIN_DEFAULTS, ...pins };
   const m = buildSloped(pent, { hollow, pins: pin });
@@ -184,10 +184,13 @@ for (const variant of ['equilateral', 'base']) for (const hollow of [false, true
   let ok = st.badEdges === 0 && st.volume > 0;
   if (!hollow) {
     const plain = meshStats(buildSloped(pent, {})).volume;
-    // half a pin (45° base chamfer, cylinder, hemisphere) minus half a socket (cylinder, 45° cone)
-    const r = pin.radius, h = pin.height, c = pin.chamfer, Rs = r + pin.clearance, zc = h + pin.clearance + Rs * (Math.SQRT2 - 1);
+    // half a pin (45° base chamfer, cylinder, hemisphere) minus half a socket (cylinder, then a 45° cone,
+    // a hemisphere, or a sphere segment up to 45°)
+    const r = pin.radius, h = pin.height, c = pin.chamfer, Rs = r + pin.clearance, zd = sideFeatures(25, pin)[0].zd;
     const pinV = Math.PI * c / 3 * ((r - c) ** 2 + (r - c) * r + r * r) + Math.PI * r * r * (h - c) + 2 / 3 * Math.PI * r ** 3;
-    const sockV = Math.PI * Rs * Rs * zc + Math.PI * Rs ** 3 / 3;
+    const hs = Rs * Math.SQRT1_2;
+    const sockV = Math.PI * Rs * Rs * zd + (pin.socketTop === 'pointed' ? Math.PI * Rs ** 3 / 3
+      : pin.socketTop === 'flat' ? Math.PI * (Rs * Rs * hs - hs ** 3 / 3) : 2 / 3 * Math.PI * Rs ** 3);
     const want = 5 * (pinV - sockV) / 2;
     if (Math.abs(st.volume - plain - want) > Math.abs(want) * 0.05 + 0.5) ok = false;
   }
@@ -200,18 +203,22 @@ for (const variant of ['equilateral', 'base']) for (const hollow of [false, true
     roof = Math.min(roof, h(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u) - sk.apex);
   });
   if (roof < 1) ok = false;
-  // support-free: on the solid block nothing above the bed overhangs more than 45°
+  // support-free: on the solid block nothing above the bed overhangs more than 45°, except the cap
+  // of a round or flat socket top (above its 45° ring), a bridge no wider than 3.5 mm
   let worst = 0;
+  const skf = sideFeatures(25, pin)[0], capZ = skf.bridge ? skf.zd + (pin.radius + pin.clearance) * Math.SQRT1_2 - 1e-6 : Infinity;
+  if (skf.bridge > 3.5) ok = false;
   if (!hollow) for (const [a, b, c] of m.triangles) {
     const A = m.positions[a], B = m.positions[b], C = m.positions[c];
     if (Math.min(A[2], B[2], C[2]) < 0.01) continue;
+    if (Math.min(A[2], B[2], C[2]) >= capZ) continue;
     const n = (() => { const u = v.sub(B, A), w = v.sub(C, A); return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; })();
     const L = v.len(n);
     if (L > 1e-12 && n[2] < 0) worst = Math.max(worst, Math.asin(Math.min(1, -n[2] / L)) * 180 / Math.PI);
   }
   if (worst > 46) ok = false;
   if (!ok) fail = true;
-  console.log(`Pins ${variant}${hollow ? ' hollow' : ''} ${JSON.stringify(pins)}: ${(st.volume / 1000).toFixed(2)} cm³, roof over socket ${roof.toFixed(2)} mm${hollow ? '' : `, worst overhang ${worst.toFixed(1)}°`}${m.cavity ? `, bridge ${m.cavity.bridge.toFixed(1)} mm` : ''}, ${ok ? 'ok' : 'FAIL'}`);
+  console.log(`Pins ${variant}${hollow ? ' hollow' : ''} ${JSON.stringify(pins)}: ${(st.volume / 1000).toFixed(2)} cm³, roof over socket ${roof.toFixed(2)} mm${hollow ? '' : `, worst overhang ${worst.toFixed(1)}°`}${skf.bridge ? `, socket cap bridge ${skf.bridge.toFixed(1)} mm` : ''}${m.cavity ? `, bridge ${m.cavity.bridge.toFixed(1)} mm` : ''}, ${ok ? 'ok' : 'FAIL'}`);
 }
 // Terrain sockets (holes) keep clear of the pin sockets
 for (const variant of ['equilateral', 'base']) for (const kind of ['plane', 'hill']) for (const seed of [1, 2, 3]) {

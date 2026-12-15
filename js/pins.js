@@ -1,42 +1,53 @@
 // Alignment pins for the pentagon blocks.
 //
-// On every side, at the bottom, there is a pin and a socket. Seen from the
-// front of that side, the pin sits `offset` mm right of the middle and the
-// socket the same distance left. The axis of each is on the side's plane, so
-// half the pin stands out of the wall and the socket is cut half into it.
-// Two blocks meeting on a side see it from opposite directions, so each pin
-// lands in the other block's socket.
+// On every side, at the bottom, a pin and a socket sit right next to each
+// other, the pin's side touching the socket's side. Seen from the front of
+// that side, the pin is right of the middle and the socket left of it. The
+// axis of each is on the side's plane, so half the pin stands out of the wall
+// and the socket is cut half into it. Two blocks meeting on a side see it from
+// opposite directions, so each pin lands in the other block's socket.
 //
-// Pin: a cylinder `height` mm tall with a hemispherical top, radius `radius`.
-// Socket: the same shape grown by `clearance` all round (radius and height),
-// with a 45° chamfer at its mouth on the bed against elephant's foot.
+// Pin: a cylinder `height` mm tall with a hemispherical top, radius `radius`,
+// narrowed at 45° for its first `chamfer` mm (against elephant's foot).
+// Socket: the pin grown by `clearance` all round, ending in a 45° cone instead
+// of a dome so its ceiling prints without supports. Everything else on the pin
+// and socket is vertical or overhangs by 45° at most.
 import { carveCavity } from './landscape.js';
 
 export const PIN_DEFAULTS = {
   radius: 1.5,        // pin radius (⌀3 mm)
   height: 2,          // straight part of the pin, below the dome
-  offset: 4,          // centre of pin / socket from the side's midpoint
   clearance: 0.2,     // socket is this much larger, radially and on top (FDM slip fit, e.g. Bambu Lab P2S, 0.4 mm nozzle)
-  chamfer: 0.4,       // widening of the socket's mouth at the bed
+  chamfer: 0.3,       // the pin narrows by this much at the bed (45°)
   segments: 16,       // around the half circle
   domeRings: 6,
 };
 
 // Pin and socket of one side, in the side's own frame: u along the side
 // (from corner a towards corner b), z up; `out` +1 = out of the block.
+// They touch along the vertical line u = u0. Mirror symmetry about the
+// midpoint (pin of one block ↔ socket of the other) puts u0 half the
+// clearance right of the middle.
 export function sideFeatures(L, p = PIN_DEFAULTS) {
-  const dome = (R, H) => [...Array(p.domeRings - 1)].map((_, k) => {
-    const a = (k + 1) / p.domeRings * Math.PI / 2;
+  const R = p.radius, H = p.height, ch = Math.max(0.1, Math.min(p.chamfer, H - 0.1, R - 0.2));
+  const Rs = R + p.clearance, Hs = H + p.clearance;
+  const u0 = L / 2 + (Rs - R) / 2;
+  const K = p.domeRings;
+  const dome = [...Array(K - 1)].map((_, k) => {
+    const a = (k + 1) / K * Math.PI / 2;
     return [R * Math.cos(a), H + R * Math.sin(a)];
   });
-  const Rs = p.radius + p.clearance, Hs = p.height + p.clearance;
+  // 45° cone around the grown dome (a sphere of radius Rs at height Hs)
+  const zc = Hs + Rs * (Math.SQRT2 - 1);
+  const cone = [...Array(K - 1)].map((_, k) => [Rs * (1 - (k + 1) / K), zc + Rs * (k + 1) / K]);
   const socket = {
-    kind: 'socket', uc: L / 2 - p.offset, out: -1,
-    rings: [...(p.chamfer > 0 ? [[Rs + p.chamfer, 0], [Rs, p.chamfer]] : [[Rs, 0]]), [Rs, Hs], ...dome(Rs, Hs)], apex: Hs + Rs,
+    kind: 'socket', uc: u0 - Rs, out: -1,
+    // rings 1 and 2 (z = ch, z = H) of the socket's pin-side edge are shared with the pin
+    rings: [[Rs, 0], [Rs, ch], [Rs, H], [Rs, zc], ...cone], apex: zc + Rs,
   };
   const pin = {
-    kind: 'pin', uc: L / 2 + p.offset, out: 1,
-    rings: [[p.radius, 0], [p.radius, p.height], ...dome(p.radius, p.height)], apex: p.height + p.radius,
+    kind: 'pin', uc: u0 + R, out: 1,
+    rings: [[R - ch, 0], [R, ch], [R, H], ...dome], apex: H + R,
   };
   return [socket, pin];       // in order along the side
 }
@@ -126,7 +137,9 @@ export function closeWithPins(pent, o, height, positions, triangles, topIndex, N
       const u = f.uc + r * Math.cos(phi), w = f.out * r * Math.sin(phi);
       return [sd.a[0] + sd.t[0] * u + sd.nOut[0] * w, sd.a[1] + sd.t[1] * u + sd.nOut[1] * w, z];
     };
-    f.grid = f.rings.map(([r, z]) => [...Array(S + 1)].map((_, m) => {
+    const shared = f.kind === 'pin' ? sd.feats[0].grid : null;     // the socket, built just before
+    f.grid = f.rings.map(([r, z], j) => [...Array(S + 1)].map((_, m) => {
+      if (shared && m === S && (j === 1 || j === 2)) return shared[j][0];   // the line where they touch
       positions.push(at(r, Math.PI * m / S, z));
       return positions.length - 1;
     }));
@@ -213,13 +226,17 @@ export function closeWithPins(pent, o, height, positions, triangles, topIndex, N
   // Walls: one flat polygon per side, in the side's (u, z) plane, with the
   // outlines of the pin and the socket left open
   sides.forEach((sd, e) => {
+    const [sk, pn] = sd.feats;
     const ids = [corner0 + e];
-    for (const f of sd.feats) {
-      for (let j = 0; j < f.rings.length; j++) ids.push(f.grid[j][S]);       // up the side towards a
-      ids.push(f.apexIdx);
-      for (let j = f.rings.length - 1; j >= 0; j--) ids.push(f.grid[j][0]);  // down the side towards b
-    }
+    for (let j = 0; j < sk.rings.length; j++) ids.push(sk.grid[j][S]);        // up the socket's far edge
+    ids.push(sk.apexIdx);
+    for (let j = sk.rings.length - 1; j >= 2; j--) ids.push(sk.grid[j][0]);   // down to where the pin's dome starts
+    for (let j = 3; j < pn.rings.length; j++) ids.push(pn.grid[j][S]);        // over the pin's dome
+    ids.push(pn.apexIdx);
+    for (let j = pn.rings.length - 1; j >= 0; j--) ids.push(pn.grid[j][0]);   // down the pin's far edge
     ids.push(corner0 + (e + 1) % 5);
+    // the small triangle of wall left under the pin's chamfer, next to the socket
+    pushFacing(triangles, positions, [[sk.grid[0][0], pn.grid[0][S], sk.grid[1][0]]], [sd.nOut[0], sd.nOut[1], 0]);
     ids.push(topIndex(((e + 1) % 5) * N));
     for (let s = N - 1; s >= 0; s--) ids.push(topIndex(e * N + s));
     const uz = ids.map(i => {

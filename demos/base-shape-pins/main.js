@@ -1,8 +1,8 @@
 // Alignment pins: the sloped base with a pin and a socket on every side.
 //   ?variant=base   the base pentagon (default: equilateral)
 import * as THREE from 'three';
-import { cairoPentagon, cairoLattice, buildSloped, SLOPE_DEFAULTS, VARIANTS } from '../../js/landscape.js';
-import { PIN_DEFAULTS } from '../../js/pins.js';
+import { cairoPentagon, cairoLattice, buildSloped, slopeField, SLOPE_DEFAULTS, VARIANTS } from '../../js/landscape.js';
+import { PIN_DEFAULTS, sideFeatures } from '../../js/pins.js';
 import { toOBJ, meshStats } from '../../js/printable.js';
 import { setupScene, meshGeometry, sliders, download, playButton, barButton, barSep, barSpacer, PLA_DENSITY } from '../../js/demo-common.js';
 
@@ -33,11 +33,10 @@ bar.appendChild(playBtn);
 playButton(playBtn, controls);
 
 const SPECS = [
-  { key: 'radius',    label: 'Pin radius', min: 1, max: 2.5, step: 0.1, unit: 'mm' },
-  { key: 'height',    label: 'Pin height', min: 1, max: 3, step: 0.1, unit: 'mm' },
-  { key: 'offset',    label: 'Offset',     min: 2, max: 7, step: 0.5, unit: 'mm' },
-  { key: 'clearance', label: 'Clearance',  min: 0, max: 0.5, step: 0.05, unit: 'mm' },
-  { key: 'chamfer',   label: 'Mouth chamfer', min: 0, max: 0.8, step: 0.1, unit: 'mm' },
+  { key: 'radius',    label: 'Pin radius', min: 1, max: 2, step: 0.1, unit: 'mm' },
+  { key: 'height',    label: 'Pin height', min: 1, max: 2.2, step: 0.1, unit: 'mm' },
+  { key: 'clearance', label: 'Clearance',  min: 0.05, max: 0.4, step: 0.05, unit: 'mm' },
+  { key: 'chamfer',   label: 'Base chamfer', min: 0.1, max: 0.6, step: 0.05, unit: 'mm' },
   { key: 'explode',   label: 'Pull apart', min: 0, max: 15, step: 0.5, unit: 'mm' },
 ];
 const ui = sliders(document.getElementById('params'), SPECS, opts, (s) => s.key === 'explode' ? place() : rebuild());
@@ -87,18 +86,27 @@ function rebuild() {
   requestAnimationFrame(() => {
     pending = false;
     pent = cairoPentagon({ variant });
-    const pins = { radius: opts.radius, height: opts.height, offset: opts.offset, clearance: opts.clearance, chamfer: opts.chamfer };
+    const pins = { radius: opts.radius, height: opts.height, clearance: opts.clearance, chamfer: opts.chamfer };
     mesh = buildSloped(pent, { ...opts, pins });
     meshGeometry(mesh, mesh.smoothTriangles, geo);
     place();
     if (framedFor !== cluster) frame();
     const st = meshStats(mesh);
+    // material left over each socket's tip
+    const top = slopeField(pent, opts);
+    let roof = Infinity;
+    pent.points.forEach((a, e) => {
+      const b = pent.points[(e + 1) % 5], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const sk = sideFeatures(L, { ...PIN_DEFAULTS, ...pins })[0], u = sk.uc / L;
+      roof = Math.min(roof, top(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u) - sk.apex);
+    });
     lblName.textContent = `${VARIANTS[variant].name} with alignment pins`;
     lblInfo.textContent = [
       `pin ⌀${(2 * opts.radius).toFixed(1)} × ${(opts.height + opts.radius).toFixed(1)} mm`,
-      `socket ⌀${(2 * (opts.radius + opts.clearance)).toFixed(1)} × ${(opts.height + opts.radius + 2 * opts.clearance).toFixed(1)} mm`,
-      `${opts.offset} mm either side of each midpoint`,
+      `socket ⌀${(2 * (opts.radius + opts.clearance)).toFixed(1)} mm with a 45° cone top`,
+      `side by side at each midpoint`,
       `${mesh.height.toFixed(1)} mm tall · ≈ ${(st.volume / 1000 * PLA_DENSITY).toFixed(1)} g`,
+      roof < 1 ? `⚠ only ${roof.toFixed(1)} mm over the socket` : `${roof.toFixed(1)} mm over the socket`,
     ].join(' · ');
   });
 }

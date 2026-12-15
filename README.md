@@ -22,9 +22,9 @@ Live site: https://kynd.github.io/printable_geometries/
   optionally hollow underneath (45° support-free cavity with a central pillar; about a third less material).
 
 - **Alignment pins** (`demos/base-shape-pins/`, top view `demos/base-shape-pins-top/`, on the Base Shape page) — on every
-  side, at the bottom, a ⌀3 mm pin (2 mm + dome) 4 mm right of the midpoint and a matching socket 4 mm left of it,
-  0.2 mm larger all round with a chamfered mouth (slip fit for FDM, e.g. Bambu Lab P2S). Neighbours see a shared side
-  the other way round, so pins meet sockets. Used by default on the print plate and the terrains (`js/pins.js`).
+  side, at the bottom, a ⌀3 mm pin (2 mm + dome, 45° chamfer at its base) just right of the midpoint, touching a socket
+  just left of it that is 0.2 mm larger all round and ends in a 45° cone (slip fit for FDM, e.g. Bambu Lab P2S; no
+  overhang over 45°, so no supports). Neighbours see a shared side the other way round, so pins meet sockets. Used by default on the print plate and the terrains (`js/pins.js`).
 
 - **Landscape Blocks → terrains** (`landscape-blocks/{plane,lake,dune,hill,mountain}/`, one shared demo `demos/terrain/?kind=…`) —
   terrain tiles on both pentagons that keep the sloped Base Shape's edges exactly (same heights, zero slope across every edge),

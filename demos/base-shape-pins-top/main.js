@@ -11,6 +11,7 @@ const pent = cairoPentagon({ variant });
 const p = PIN_DEFAULTS;
 const Z = 1;                                          // height of the cut
 const Rs = p.radius + p.clearance;
+const off = (p.radius + Rs) / 2;                     // centres either side of the midpoint
 svg.setAttribute('viewBox', '0 0 1920 1080');
 
 const f2 = (v) => v.toFixed(1);
@@ -62,8 +63,8 @@ path(outline.map(toL), 'fill="#f2f2f2" stroke="#000" stroke-width="1.6"');
   for (const f of feats) line(at(f.uc, 0.3 + (f.kind === 'pin' ? p.radius : 0)), at(f.uc, w + 1), 'stroke="#000" stroke-width="1"');
   line(at(sock.uc, w), at(pin.uc, w), 'stroke="#000" stroke-width="1"');
   const mid = (u) => at(u, w + 2.2);
-  text(mid((sock.uc + L / 2) / 2), `${f2(p.offset)}`, 'text-anchor="middle"');
-  text(mid((pin.uc + L / 2) / 2), `${f2(p.offset)}`, 'text-anchor="middle"');
+  text(mid((sock.uc + L / 2) / 2), `${f2(L / 2 - sock.uc)}`, 'text-anchor="end"');
+  text(mid((pin.uc + L / 2) / 2), `${f2(pin.uc - L / 2)}`, 'text-anchor="start"');
   text(at(sock.uc, -3.6), 'socket', 'text-anchor="middle" class="t-ui" font-size="15"');
   text(at(pin.uc + 2.6, 2.4), 'pin', 'text-anchor="start" class="t-ui" font-size="15"');
   text(at(L / 2, w + 5.2), 'this side, seen from the front: socket left, pin right', 'text-anchor="middle" class="t-ui" font-size="15" fill="#555"');
@@ -72,21 +73,21 @@ text([O1[0], 90], `${VARIANTS[variant].name} — cut ${Z} mm above the bed`, 'te
 
 // ── Right: one joint, enlarged ──────────────────────────────────────────
 line([980, 120], [980, 960], 'stroke="#ddd" stroke-width="1"');
-const S2 = 52, O2 = [1440, 560];
-const W = p.offset + 3.6, H = 3.6;
+const S2 = 78, O2 = [1440, 560];
+const W = off + 3.6, H = 3.6;
 const toR = (q) => [O2[0] + q[0] * S2, O2[1] - q[1] * S2];
 const semi = (cx, r, dir) => [...Array(33)].map((_, m) => {      // from cx − r to cx + r
   const ph = Math.PI * (32 - m) / 32;
   return [cx + r * Math.cos(ph), dir * r * Math.sin(ph)];
 });
 const [sk, pn] = sideFeatures(25, p);
-const rPin = radiusAt(pn, Z), rSock = radiusAt(sk, Z), rMouth = sk.rings[0][0];
+const rPin = radiusAt(pn, Z), rSock = radiusAt(sk, Z), rBase = pn.rings[0][0];
 // A below the joint, B above (B sees the side the other way round)
-path([[-W, 0], ...semi(-p.offset, rSock, -1), ...semi(p.offset, rPin, 1), [W, 0], [W, -H], [-W, -H]].map(toR), 'fill="#e4e4e4" stroke="#000" stroke-width="1.6"');
-path([[-W, 0], ...semi(-p.offset, rPin, -1), ...semi(p.offset, rSock, 1), [W, 0], [W, H], [-W, H]].map(toR), 'fill="#f6f6f6" stroke="#000" stroke-width="1.6"');
-// socket mouth at the bed (chamfer), dashed
-for (const [cx, dir] of [[-p.offset, -1], [p.offset, 1]]) {
-  path([...semi(cx, rMouth, dir)].map(toR), 'fill="none" stroke="#888" stroke-width="1" stroke-dasharray="5 4"');
+path([[-W, 0], ...semi(-off, rSock, -1), ...semi(off, rPin, 1), [W, 0], [W, -H], [-W, -H]].map(toR), 'fill="#e4e4e4" stroke="#000" stroke-width="1.6"');
+path([[-W, 0], ...semi(-off, rPin, -1), ...semi(off, rSock, 1), [W, 0], [W, H], [-W, H]].map(toR), 'fill="#f6f6f6" stroke="#000" stroke-width="1.6"');
+// the pins' narrower base at the bed (chamfer), dashed
+for (const [cx, dir] of [[-off, -1], [off, 1]]) {
+  path([...semi(cx, rBase, dir)].map(toR), 'fill="none" stroke="#888" stroke-width="1" stroke-dasharray="5 4"');
 }
 text(toR([W - 0.3, -H + 0.5]), 'block A', 'class="t-ui" font-size="16" text-anchor="end"');
 text(toR([W - 0.3, H - 0.8]), 'block B', 'class="t-ui" font-size="16" text-anchor="end"');
@@ -99,14 +100,14 @@ const lab = (from, to, s) => {
   text(toR(to), s, 'font-size="15"');
 };
 const c45 = Math.SQRT1_2;
-lab([p.offset - rSock * c45, rSock * c45], [-W + 0.4, 2.9], `socket of B ⌀${(2 * Rs).toFixed(1)}`);
-lab([p.offset - rPin * 0.35, rPin * 0.6], [-W + 0.4, 2.2], `pin of A ⌀${f2(2 * p.radius)}`);
-lab([p.offset + (rPin + rSock) / 2 * c45, -0.05 + (rPin + rSock) / 2 * c45], [p.offset - 1.2, -1.4], `${p.clearance.toFixed(2)} clearance all round`);
-lab([-p.offset + rPin * c45, -rPin * c45], [-p.offset + 2.4, -2.4], 'pin of B in socket of A');
-lab([-p.offset - rMouth * c45, -rMouth * c45], [-W + 0.4, -3.1], `socket mouth at the bed ⌀${(2 * rMouth).toFixed(1)} (dashed)`);
+lab([off - rSock * c45, rSock * c45], [-W + 0.4, 2.9], `socket of B ⌀${(2 * Rs).toFixed(1)}`);
+lab([off - rPin * 0.35, rPin * 0.6], [-W + 0.4, 2.2], `pin of A ⌀${f2(2 * p.radius)}`);
+lab([off + (rPin + rSock) / 2 * c45, -0.05 + (rPin + rSock) / 2 * c45], [off - 1.2, -1.4], `${p.clearance.toFixed(2)} clearance all round`);
+lab([-off + rPin * c45, -rPin * c45], [-off + 2.4, -2.4], 'pin of B in socket of A');
+lab([-off - rBase * c45 * 0.9, -rBase * c45 * 0.9], [-W + 0.4, -3.1], `pin's base at the bed ⌀${(2 * rBase).toFixed(1)} (dashed)`);
 text([O2[0], 90], `One joint between two blocks, enlarged ×${(S2 / S1).toFixed(1)}`, 'text-anchor="middle" class="t-ui" font-size="20"');
 svg.innerHTML = el.join('');
 
 document.getElementById('lbl-name').textContent = `Alignment pins — top view (${VARIANTS[variant].name})`;
 document.getElementById('lbl-info').textContent =
-  `pin ⌀${f2(2 * p.radius)} mm, ${f2(p.height)} mm + dome · socket ⌀${(2 * Rs).toFixed(1)} mm, ${f2(p.height + p.clearance)} mm + dome · ${f2(p.offset)} mm either side of each side's midpoint · dimensions in mm`;
+  `pin ⌀${f2(2 * p.radius)} mm, ${f2(p.height)} mm + dome · socket ⌀${(2 * Rs).toFixed(1)} mm with a 45° cone top · side by side at each midpoint, touching · dimensions in mm`;

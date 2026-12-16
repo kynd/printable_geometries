@@ -71,7 +71,7 @@ function lathe({ zs, r, apex, segs, supportFree, ox = () => 0, oy = () => 0, smo
 }
 
 // Tapered tube along a curve, closed at both ends (for grass blades)
-function blade(path, r0, segs = 6) {
+function blade(path, r0, segs = 6, taper = 0) {   // taper: radius near the end, as a fraction of r0
   const positions = [], triangles = [];
   const n = path.length;
   positions.push(path[0]);
@@ -83,7 +83,7 @@ function blade(path, r0, segs = 6) {
     let a = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]];
     const al = Math.hypot(...a); a = a.map(x => x / al);
     const b = [t[1] * a[2] - t[2] * a[1], t[2] * a[0] - t[0] * a[2], t[0] * a[1] - t[1] * a[0]];
-    const rr = r0 * (1 - i / (n - 1));
+    const rr = r0 * (1 - (1 - taper) * i / (n - 1));
     for (let k = 0; k < segs; k++) {
       const th = 2 * Math.PI * k / segs, c = Math.cos(th) * rr, s = Math.sin(th) * rr;
       positions.push([p[0] + a[0] * c + b[0] * s, p[1] + a[1] * c + b[1] * s, p[2] + a[2] * c + b[2] * s]);
@@ -223,7 +223,7 @@ export function buildPart(id, { seed = 1, supportFree = true } = {}) {
         const out = L * (lean * t * t * t / 3) + rr;        // curls outward
         path.push([out * Math.cos(a), out * Math.sin(a), Z + 1.2 + L * t * Math.cos(tilt)]);
       }
-      blades.push(blade(path, 0.95));
+      blades.push(blade(path, 1.5, 8, 0.2));   // ⌀3 mm at the root, tapering to a short point
     }
     mesh = merge([base, ...blades]);
   } else if (id.startsWith('rock')) {

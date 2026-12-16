@@ -1,4 +1,4 @@
-// Flat regular hexagon with alignment pins: 25 mm sides, 6 mm thick by default.
+// Flat regular hexagon with alignment pins: 25 mm sides, 5 mm thick by default.
 import * as THREE from 'three';
 import { buildFlatHexagon, FLAT_DEFAULTS } from '../../js/landscape.js';
 import { toOBJ, meshStats } from '../../js/printable.js';

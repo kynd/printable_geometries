@@ -471,7 +471,7 @@ export function transformMesh(mesh, T, id) {
 // A flat regular hexagon with the same alignment pins and sockets as the
 // landscape blocks (any edge-to-edge tiling works with them: every side has its
 // pin right of the middle and its socket left, so neighbours always mesh).
-export const FLAT_DEFAULTS = { edge: 25, thickness: 6, pins: true, hollow: false };
+export const FLAT_DEFAULTS = { edge: 25, thickness: 5, pins: true, hollow: false };
 export function hexagon(edge = 25) {
   // counter-clockwise, flat sides at top and bottom
   return { points: [...Array(6)].map((_, k) => [edge * Math.cos(k * Math.PI / 3), edge * Math.sin(k * Math.PI / 3)]) };

@@ -41,7 +41,7 @@ Live site: https://kynd.github.io/printable_shapes/
   - **High Mountain** — a big low-poly peak: pyramids of flat faces meeting in sharp ridges, ridged noise on the lower slopes, and a curved foot at the edges.
 - **Print Sets** (`landscape-blocks/print-sets/`, demo `demos/print-set/?set=green|green-2|yellow|blue|white|red`) — one plate per filament colour for the 256 × 256 mm P2S bed: green (planes, hills, basins, round and conic trees, grass), green 2 (planes, hills, volcanoes, trees, grass), yellow (planes, hills, dunes, round and conic trees, grass), blue (waves, plain bases and the basins' water inserts), white (planes, waves, mountains, snowy round and conic trees that double as smoke, rocks), red (volcanoes, hills, a dune, a lake, round and conic trees, rocks). Laid out in `js/print-sets.js`.
   - `?example` shows the sockets planted with parts, or the lake filled with water.
-- **Terrain parts** (`demos/terrain-parts/`, on the Plane page) — round trees (a big round head on a stem, lumpier towards the bottom), pines (tall and short), grass and rocks
+- **Options** (`landscape-blocks/options/`, demo `demos/terrain-parts/`) — the parts that plug into the sockets, and examples of them on a plane, a hill and a volcano: round trees (a big round head on a stem, lumpier towards the bottom), pines (tall and short), grass and rocks
   (small and large) on ⌀2.4 mm × 3.5 mm pegs for the ⌀2.8 mm sockets (the same sizes as the alignment pins and their sockets), printed peg-down; optionally limited to 45° overhangs.
 
 OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
@@ -50,7 +50,7 @@ OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 
 ```
 index.html                 home page
-landscape-blocks/<name>/    Landscape Blocks pages (base-shape, plane, lake, dune, hill, volcano, mountain, print-sets)
+landscape-blocks/<name>/    Landscape Blocks pages (base-shape, plane, lake, dune, hill, volcano, mountain, options, print-sets)
 demos/<name>/              self-contained demo (index.html + main.js), embedded via iframe
 js/polyhedra.js            vertex sets, convex-hull faces, orientation for printing
 js/printable.js            hole carving, plate layout, OBJ export

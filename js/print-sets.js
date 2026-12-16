@@ -43,8 +43,10 @@ export const SETS = [
       ...TREES,
       ['part', 'rock-large', 2], ['part', 'rock-small', 2]] },
   { id: 'red', name: 'Red set', color: 0xcf4436,
-    note: 'The volcano, with autumn trees and red rocks.',
-    items: [['block', 'volcano', 2], ...TREES,
+    note: 'Volcanic land, with autumn trees and red rocks.',
+    // hills, dune and lake with their own seeds, so they differ from the other sets'
+    items: [['block', 'volcano', 2], ['block', 'hill', 2, [11, 13]], ['block', 'dune', 1, [23]], ['block', 'lake', 1, [11]],
+      ...TREES,
       ['part', 'rock-large', 2], ['part', 'rock-small', 2]] },
 ];
 

@@ -87,6 +87,7 @@ h1 { font-size: 3rem; font-weight: 300; letter-spacing: -0.03em; margin-bottom: 
   color: var(--fg-muted); letter-spacing: -0.01em;
 }
 .monologue p { margin: 0; }
+.monologue p + p { margin-top: 0.9rem; }
 
 /* Demo sections */
 .demo-section { width: 960px; max-width: calc(100% - 1.5rem); margin: 0 0 4rem 1.5rem; }

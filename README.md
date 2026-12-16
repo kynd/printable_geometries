@@ -3,7 +3,7 @@
 3D shapes rendered in the browser and downloadable as OBJ for 3D printing.
 Plain static site — no build step.
 
-Live site: https://kynd.github.io/printable_geometries/
+Live site: https://kynd.github.io/printable_shapes/
 
 ## Demos
 

@@ -23,7 +23,7 @@ const NAV = [
   { label: 'High Mountain', href: 'landscape-blocks/mountain/', slug: 'landscape-blocks/mountain',
     subLinks: [{ label: 'High Mountain', href: '#mountain' }] },
   { label: 'Print Sets', href: 'landscape-blocks/print-sets/', slug: 'landscape-blocks/print-sets',
-    subLinks: [{ label: 'Green set', href: '#green' }, { label: 'Yellow set', href: '#yellow' }, { label: 'Blue set', href: '#blue' },
+    subLinks: [{ label: 'Green set', href: '#green' }, { label: 'Green set 2', href: '#green-2' }, { label: 'Yellow set', href: '#yellow' }, { label: 'Blue set', href: '#blue' },
       { label: 'White set', href: '#white' }, { label: 'Red set', href: '#red' }] },
 ];
 

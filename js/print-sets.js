@@ -25,6 +25,11 @@ export const SETS = [
     note: 'Grass-land blocks and their trees.',
     items: [['block', 'plane', 2], ['block', 'hill', 2], ['block', 'lake', 2],
       ...TREES, ['part', 'grass', 2]] },
+  { id: 'green-2', name: 'Green set 2', color: 0x5d9b4c,
+    note: 'Green land with volcanoes.',
+    // seeds 7 and 9, so these planes and hills differ from the first green set's
+    items: [['block', 'plane', 2, [7, 9]], ['block', 'hill', 2, [7, 9]], ['block', 'volcano', 2, [7, 9]],
+      ...TREES, ['part', 'grass', 4]] },
   { id: 'yellow', name: 'Yellow set', color: 0xe2bf45,
     note: 'Dry land and sand dunes.',
     items: [['block', 'plane', 2], ['block', 'hill', 2], ['block', 'dune', 2],

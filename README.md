@@ -27,6 +27,7 @@ Live site: https://kynd.github.io/printable_geometries/
   with 0.2 mm headroom; only a 2.4 mm cap of it is steeper than 45°, a span printed as a bridge, so no supports
   (also available: round with a flat ceiling, or a 45° cone). Neighbours see a shared side the other way round, so pins meet sockets. Used by default on the print plate and the terrains (`js/pins.js`).
 
+- **Flat pentagon** (`demos/flat-pentagon/`, on the Base Shape page) — the equilateral pentagon flat, 20 mm sides × 6 mm by default, with the same ⌀2.4 mm alignment pins and sockets.
 - **Landscape Blocks → terrains** (`landscape-blocks/{plane,lake,dune,hill,volcano,mountain}/`, one shared demo `demos/terrain/?kind=…`) —
   terrain tiles on both pentagons that keep the sloped Base Shape's edges exactly (same heights, zero slope across every edge),
   so any terrain tile joins any other. The terrain is added inside, faded in from the edges, and shaped with seeded noise

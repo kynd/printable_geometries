@@ -467,3 +467,14 @@ export function transformMesh(mesh, T, id) {
   return { ...mesh, id: id || mesh.id,
     positions: mesh.positions.map(([x, y, z]) => [T[0] * x - T[1] * y + T[2], T[1] * x + T[0] * y + T[3], z]) };
 }
+
+// A flat pentagon: the same equilateral Cairo pentagon at another size, with a
+// flat top and the same alignment pins and sockets as the landscape blocks.
+export const FLAT_DEFAULTS = { edge: 20, thickness: 6, pins: true, hollow: false };
+export function buildFlat(opts = {}) {
+  const o = { ...FLAT_DEFAULTS, ...opts };
+  const pent = cairoPentagon({ edge: o.edge });
+  const mesh = buildSloped(pent, { thickness: o.thickness, edgeRise: 0, centerRise: 0, pins: o.pins, hollow: o.hollow, pillar: 0 });
+  const id = `flat-pentagon-${o.edge}mm-${o.thickness}mm${o.pins ? '-pins' : ''}${o.hollow ? '-hollow' : ''}`;
+  return { ...mesh, id, name: 'Flat pentagon', pent };
+}

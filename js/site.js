@@ -2,7 +2,7 @@
 // Each page sets <body data-root="relative/path/to/site/root/" data-slug="page-slug">.
 
 const NAV = [
-  { label: 'Printable geometries', href: '', slug: '',
+  { label: 'Printable Shapes', href: '', slug: '',
     subLinks: [{ label: 'Platonic and Archimedean solids', href: '#platonic-archimedean' }] },
   { section: 'Landscape Blocks' },
   { label: 'Base Shape', href: 'landscape-blocks/base-shape/', slug: 'landscape-blocks/base-shape',

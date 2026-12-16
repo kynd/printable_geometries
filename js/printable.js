@@ -92,7 +92,7 @@ const f4 = (x) => (Math.abs(x) < 5e-5 ? 0 : x).toFixed(4);
 
 export function toOBJ(items) {
   // items: [{ mesh, offset }]
-  const lines = ['# Printable geometries — units: millimetres, +Z up', ''];
+  const lines = ['# Printable Shapes — units: millimetres, +Z up', ''];
   let base = 1;
   for (const { mesh, offset = [0, 0, 0] } of items) {
     lines.push(`o ${mesh.id}`);

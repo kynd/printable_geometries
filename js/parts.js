@@ -19,7 +19,7 @@ export const PARTS = [
   { id: 'grass',            name: 'Grass' },
   { id: 'rock-small',       name: 'Rock, small' },
   { id: 'rock-large',       name: 'Rock, large' },
-  // the volcano's smoke: the same shapes as the round trees, printed in another colour
+  // the crater peak's smoke: the same shapes as the round trees, printed in another colour
   { id: 'smoke-tall',       name: 'Smoke, tall',     set: 'smoke', as: 'round-tree-tall' },
   { id: 'smoke-short',      name: 'Smoke, short',    set: 'smoke', as: 'round-tree-short' },
 ];

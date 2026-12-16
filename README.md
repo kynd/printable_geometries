@@ -78,3 +78,7 @@ Any static server works (e.g. `python3 -m http.server`). Opening `index.html` fr
 ## Deploy
 
 Pushing to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml`.
+
+## Licence
+
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): free to share and adapt, with attribution, for non-commercial use, under the same licence. See `LICENSE`. The files in `js/vendor/` keep their own licences.

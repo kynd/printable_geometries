@@ -153,10 +153,10 @@ for (const variant of ['equilateral']) {
     if (seed === 1) console.log(`Terrain ${kind} ${variant}${hollow ? ' hollow' : ''}: ${m.height.toFixed(1)} mm, ${(st.volume / 1000).toFixed(2)} cm³, added slope at edges ${edgeErr.toFixed(4)}, ${holes.length} sockets, ${ok ? 'ok' : 'FAIL'}`);
     else if (!ok) console.log(`Terrain ${kind} ${variant} seed ${seed}: FAIL`);
   }
-  // Water insert: closed, and never inside the basin
+  // Water insert: closed, and never inside the bowl
   for (const seed of [1, 2]) {
     const w = buildWater(pent, { seed });
-    const { height } = terrainField(pent, 'lake', { seed });
+    const { height } = terrainField(pent, 'bowl', { seed });
     let clash = 0;
     for (const p of w.placed.positions) if (p[2] < w.level - 1e-6) clash = Math.min(clash, p[2] - height(p[0], p[1]));
     const ok = meshStats(w.placed).badEdges === 0 && meshStats(w.print).badEdges === 0 && meshStats(w.print).volume > 0 && clash > -0.01;
@@ -228,7 +228,7 @@ for (const variant of ['equilateral']) for (const hollow of [false, true]) for (
   console.log(`Pins ${variant}${hollow ? ' hollow' : ''} ${JSON.stringify(pins)}: ${(st.volume / 1000).toFixed(2)} cm³, roof over socket ${roof.toFixed(2)} mm${hollow ? '' : `, worst overhang ${worst.toFixed(1)}°`}${skf.bridge ? `, socket cap bridge ${skf.bridge.toFixed(1)} mm` : ''}${m.cavity ? `, bridge ${m.cavity.bridge.toFixed(1)} mm` : ''}, ${ok ? 'ok' : 'FAIL'}`);
 }
 // Terrain sockets (holes) keep clear of the pin sockets
-for (const variant of ['equilateral']) for (const kind of ['plane', 'hill']) for (const seed of [1, 2, 3]) {
+for (const variant of ['equilateral']) for (const kind of ['plane', 'rounded-peak']) for (const seed of [1, 2, 3]) {
   const pent = cairoPentagon();
   const { holes } = terrainField(pent, kind, { seed });
   let d = Infinity;

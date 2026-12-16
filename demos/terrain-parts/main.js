@@ -1,6 +1,6 @@
 // Parts for the terrain sockets, each on a peg.
 //   default      trees, pines, grass and rocks
-//   ?set=smoke   the volcano's smoke
+//   ?set=smoke   the crater peak's smoke
 import * as THREE from 'three';
 import { PARTS as ALL_PARTS, buildPart, PEG } from '../../js/parts.js';
 import { HOLE } from '../../js/terrain.js';

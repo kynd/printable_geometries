@@ -142,6 +142,14 @@ h1 { font-size: 3rem; font-weight: 300; letter-spacing: -0.03em; margin-bottom: 
 .page-note strong { color: var(--fg); font-weight: 500; }
 .page-note a { color: var(--fg-muted); text-decoration: underline; }
 
+/* Licence notice (added by site.js above the title) */
+.licence {
+  font-family: 'Sora', sans-serif; font-size: 0.68rem; font-weight: 400; line-height: 1.5;
+  color: var(--fg-muted); letter-spacing: 0.01em; margin-bottom: 1.5rem;
+}
+.licence a { color: var(--fg-muted); text-decoration: underline; text-underline-offset: 2px; transition: color 0.15s; }
+.licence a:hover { color: var(--fg); }
+
 /* Footer */
 .page-footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
 .footer-license { max-width: 700px; font-size: 0.75rem; line-height: 1.6; color: var(--fg-muted); }

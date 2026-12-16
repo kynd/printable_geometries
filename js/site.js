@@ -61,6 +61,14 @@ nav.innerHTML = '<ul class="sidebar-nav">' + NAV.map(item => {
 }).join('') + '</ul>';
 shell.prepend(backdrop, nav);
 
+// Licence notice at the top of every page
+const LICENCE_URL = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
+const licence = document.createElement('p');
+licence.className = 'licence';
+licence.innerHTML = `<a href="${LICENCE_URL}" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>: `
+  + 'free to share and adapt, with attribution, for non-commercial use, under the same licence.';
+document.querySelector('.main-inner')?.prepend(licence);
+
 // Open / close, remembered between pages (always closed on narrow screens at load)
 const isMobile = () => window.innerWidth <= 768;
 function applyOpen(open) {

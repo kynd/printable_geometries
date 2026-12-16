@@ -1,5 +1,5 @@
 // Terrain demo: one terrain kind on the base shape.
-//   ?kind=plane|lake|dune|hill|volcano|mountain   which terrain
+//   ?kind=plane|bowl|waves|rounded-peak|crater-peak|pointed-peak   which terrain
 //   ?example                              start with the parts / water shown
 //   ?part=<id>                            the part shown in the sockets (default per kind)
 import * as THREE from 'three';
@@ -10,15 +10,15 @@ import { toOBJ, meshStats } from '../../js/printable.js';
 import { setupScene, meshGeometry, sliders, download, playButton, barButton, barSep, barSpacer, PLA_DENSITY } from '../../js/demo-common.js';
 
 const params = new URLSearchParams(location.search);
-const kind = TERRAINS[params.get('kind')] ? params.get('kind') : 'hill';
+const kind = TERRAINS[params.get('kind')] ? params.get('kind') : 'rounded-peak';
 const T = TERRAINS[kind];
-const hasParts = !!T.holes, hasWater = kind === 'lake';
+const hasParts = !!T.holes, hasWater = kind === 'bowl';
 
 // Parts shown in the sockets in the examples
 const EXAMPLE_PARTS = {
   plane: ['pine-tall', 'round-tree-short', 'rock-small'],
-  hill:  ['round-tree-short', 'pine-short', 'pine-tall'],
-  volcano: ['smoke-tall'],
+  'rounded-peak':  ['round-tree-short', 'pine-short', 'pine-tall'],
+  'crater-peak': ['smoke-tall'],
 };
 if (PARTS.some(p => p.id === params.get('part'))) EXAMPLE_PARTS[kind] = [params.get('part')];
 

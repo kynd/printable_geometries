@@ -7,7 +7,7 @@
 //   z(q) = base(q) + w(q) · T(q)
 //
 // w is 0 with zero slope on the edges and 1 a little way in, and T is the
-// terrain's own shape (a hill, a basin, waves...), built from seeded noise.
+// terrain's own shape (a rounded peak, a bowl, waves...), built from seeded noise.
 import Delaunator from './vendor/delaunator.js';
 import { SLOPE_DEFAULTS, slopeField, edgeHeight, ease, carveCavity } from './landscape.js';
 import { makeNoise } from './noise.js';
@@ -55,8 +55,8 @@ export const TERRAINS = {
     // each other or the parts on the next tile
     holes: () => [[-12, 3.1], [12, 3.1], [0, -7.6]],
   },
-  lake: {
-    name: 'Basin / Lake',
+  bowl: {
+    name: 'Bowl',
     params: [
       P_('depth', 'Depth', 2, 9, 0.5, 7),
       P_('size', 'Size', 8, 17, 0.5, 13),
@@ -75,8 +75,8 @@ export const TERRAINS = {
       };
     },
   },
-  dune: {
-    name: 'Dune / Ocean',
+  waves: {
+    name: 'Waves',
     params: [
       P_('amp', 'Wave height', 0, 4, 0.1, 1.6),
       P_('wavelength', 'Wavelength', 6, 30, 0.5, 16),
@@ -97,8 +97,8 @@ export const TERRAINS = {
       };
     },
   },
-  hill: {
-    name: 'Hill',
+  'rounded-peak': {
+    name: 'Rounded Peak',
     params: [
       P_('height', 'Height', 0, 20, 0.5, 7),
       P_('width', 'Width', 8, 24, 0.5, 16),
@@ -107,7 +107,7 @@ export const TERRAINS = {
     holesDefault: true,
     centre: (o, N) => [N.n2(1.3, 4.4) * 2.5, N.n2(8.2, 2.6) * 2.5],
     shape: (o, N) => {
-      const c = TERRAINS.hill.centre(o, N);
+      const c = TERRAINS['rounded-peak'].centre(o, N);
       return (x, y) => {
         const wx = x + 3 * N.fbm(x / 16, y / 16, 3), wy = y + 3 * N.fbm(x / 16 + 5, y / 16 + 5, 3);
         const u = Math.min(1, Math.hypot(wx - c[0], wy - c[1]) / o.width);
@@ -116,10 +116,10 @@ export const TERRAINS = {
       };
     },
     // one socket, on the top
-    holes: (o, N) => [TERRAINS.hill.centre(o, N)],
+    holes: (o, N) => [TERRAINS['rounded-peak'].centre(o, N)],
   },
-  volcano: {
-    name: 'Volcano',
+  'crater-peak': {
+    name: 'Crater Peak',
     params: [
       P_('height', 'Height', 8, 40, 1, 16),
       P_('width', 'Width', 12, 30, 0.5, 18),
@@ -129,10 +129,10 @@ export const TERRAINS = {
     holesDefault: true,
     pillar: 0,
     fine: true,
-    foot: { gain: 0.3 }, band: 0.3,   // like the mountain: a concave foot, gentle at the edges
+    foot: { gain: 0.3 }, band: 0.3,   // like the pointed peak: a concave foot, gentle at the edges
     centre: (o, N) => [N.n2(4.1, 2.7) * 1.5, N.n2(6.3, 8.8) * 1.5],
     shape: (o, N) => {
-      const c = TERRAINS.volcano.centre(o, N);
+      const c = TERRAINS['crater-peak'].centre(o, N);
       return (x, y) => {
         const dx = x - c[0], dy = y - c[1], r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
         // a cone with slightly concave flanks
@@ -146,10 +146,10 @@ export const TERRAINS = {
       };
     },
     // one socket, in the crater, for the smoke
-    holes: (o, N) => [TERRAINS.volcano.centre(o, N)],
+    holes: (o, N) => [TERRAINS['crater-peak'].centre(o, N)],
   },
-  mountain: {
-    name: 'High Mountain',
+  'pointed-peak': {
+    name: 'Pointed Peak',
     params: [
       P_('height', 'Height', 5, 45, 1, 28),
       P_('width', 'Width', 10, 30, 0.5, 18),
@@ -191,7 +191,7 @@ export const TERRAINS = {
           z = Math.max(z, pk.h * (1 - m));
         }
         // lower slopes: the sharp crests and gullies of ridged noise, fading out towards the top
-        // so the upper mountain stays clean and faceted
+        // so the upper peak stays clean and faceted
         const low = Math.pow(Math.max(0, 1 - z / o.height), 1.5);
         const ridges = N.ridged(x / o.detail, y / o.detail, 4) - 0.4;
         return Math.max(0, z + o.rough * ridges * low);
@@ -224,7 +224,7 @@ export function terrainField(pent, kind, opts) {
     if (foot && t > 0) {
       // keep the terrain under a concave foot rising from the edge: flat at the edge and
       // steepening inward (gain·d²), joined to the terrain by a smooth minimum, so the
-      // slopes start like the hill's and only the upper mountain keeps its full shape
+      // slopes start like the rounded peak's and only the upper peak keeps its full shape
       const ramp = foot.gain * ins.soft(x, y) ** 2;
       const k = 2, hdiff = Math.max(k - Math.abs(t - ramp), 0) / k;
       t = Math.max(0, Math.min(t, ramp) - hdiff * hdiff * k / 4);
@@ -336,17 +336,17 @@ export function buildTerrain(pent, kind, opts = {}) {
     cavity, sockets, options: o, height: Math.max(...positions.map(p => p[2])), field: F };
 }
 
-// ── Water for the lake ──────────────────────────────────────────────────
+// ── Water for the bowl ──────────────────────────────────────────────────
 // A separate insert: flat on top at the water level, and underneath the
-// shape of the basin (lifted by `clearance` so it drops in). Near the shore
+// shape of the bowl (lifted by `clearance` so it drops in). Near the shore
 // it follows the bank up and tapers to a thin edge right at the shoreline, so
 // it meets the land like water does, with no wall. `placed` is where it sits
-// in the lake; `print` is the same piece turned over, flat side down on the bed.
+// in the bowl; `print` is the same piece turned over, flat side down on the bed.
 export function buildWater(pent, opts = {}, { clearance = 0.3, edge = 0.8 } = {}) {
-  const F = terrainField(pent, 'lake', opts);
+  const F = terrainField(pent, 'bowl', opts);
   const { height, ins, o } = F;
   const L = Math.min(o.level, o.thickness - 0.3);
-  const cut = L - clearance - edge;                   // basin height at the insert's rim
+  const cut = L - clearance - edge;                   // bowl height at the insert's rim
   // Deepest point, searched on a grid
   const P = pent.points, xs = P.map(p => p[0]), ys = P.map(p => p[1]);
   let lo = null;
@@ -356,7 +356,7 @@ export function buildWater(pent, opts = {}, { clearance = 0.3, edge = 0.8 } = {}
     const z = height(x, y);
     if (!lo || z < lo.z) lo = { x, y, z };
   }
-  if (lo.z >= cut) return null;                          // basin too shallow for water
+  if (lo.z >= cut) return null;                          // bowl too shallow for water
   // Shoreline: walk out from the deepest point along rays to the first crossing
   // ring: where the insert is `edge` thick; shore: where the water meets the bank
   const NR = 160, ring = [], shore = [];
@@ -457,7 +457,7 @@ export function buildWater(pent, opts = {}, { clearance = 0.3, edge = 0.8 } = {}
     facing([A[i], A[j], B[j]], -1); facing([A[i], B[j], B[i]], -1);
   }
   const smoothTriangles = triangles.length;
-  const placed = { id: `lake-water-${o.seed}`, name: 'Water', positions, triangles, topTriangles, smoothTriangles, level: L };
+  const placed = { id: `bowl-water-${o.seed}`, name: 'Water', positions, triangles, topTriangles, smoothTriangles, level: L };
   // For printing: turned over about the x axis so the flat water surface is on the bed
   const print = { ...placed, positions: positions.map(([x, y, z]) => [x, -y, L - z]) };
   return { placed, print, level: L, area: Math.abs(shore.reduce((s, p, i) => s + p[0] * shore[(i + 1) % NR][1] - shore[(i + 1) % NR][0] * p[1], 0)) / 2 };

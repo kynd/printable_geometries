@@ -11,10 +11,10 @@ const MARGIN = 10;               // kept clear around the edge of the bed
 const GAP = 5;                   // between the things on the plate
 
 // Seeds: copy k of a block uses BLOCK_SEEDS[k], so the first copy is the
-// shape the terrain pages show. The lake water in the blue set uses the same
-// seeds as the basins in the green set, so each insert fits its basin.
+// shape the terrain pages show. The water in the blue set uses the same
+// seeds as the bowls in the green set, so each insert fits its bowl.
 const BLOCK_SEEDS = [3, 5, 7, 9];
-// Waves are the dune terrain with their own seeds, so they differ from the yellow set's dunes
+// The blue and white sets' waves have their own seeds, so they differ from the yellow set's
 const WAVE_SEEDS = { blue: [11, 13, 19, 21], white: [15, 17] };
 
 // item: [what, id, count, seeds (optional), terrain options (optional)]
@@ -23,29 +23,29 @@ const TREES = [['part', 'round-tree-tall', 1], ['part', 'round-tree-short', 1], 
 export const SETS = [
   { id: 'green', name: 'Green set', color: 0x5d9b4c,
     note: 'Grass-land blocks and their trees.',
-    items: [['block', 'plane', 2], ['block', 'hill', 2], ['block', 'lake', 2],
+    items: [['block', 'plane', 2], ['block', 'rounded-peak', 2], ['block', 'bowl', 2],
       ...TREES, ['part', 'grass', 2]] },
   { id: 'green-2', name: 'Green set 2', color: 0x5d9b4c,
     note: 'Green land with volcanoes.',
     // seeds 7 and 9, so these planes and hills differ from the first green set's
-    items: [['block', 'plane', 2, [7, 9]], ['block', 'hill', 2, [7, 9]], ['block', 'volcano', 2, [7, 9]],
+    items: [['block', 'plane', 2, [7, 9]], ['block', 'rounded-peak', 2, [7, 9]], ['block', 'crater-peak', 2, [7, 9]],
       ...TREES, ['part', 'grass', 4]] },
   { id: 'yellow', name: 'Yellow set', color: 0xe2bf45,
     note: 'Dry land and sand dunes.',
-    items: [['block', 'plane', 2], ['block', 'hill', 2], ['block', 'dune', 2],
+    items: [['block', 'plane', 2], ['block', 'rounded-peak', 2], ['block', 'waves', 2],
       ...TREES, ['part', 'grass', 2]] },
   { id: 'blue', name: 'Blue set', color: 0x4a86d0,
     note: 'Ocean waves, calm sea (plain bases), and the water inserts for the green set’s basins.',
-    items: [['block', 'dune', 4, WAVE_SEEDS.blue], ['block', 'plane', 2, BLOCK_SEEDS, { holes: false }], ['water', 'lake', 2]] },
+    items: [['block', 'waves', 4, WAVE_SEEDS.blue], ['block', 'plane', 2, BLOCK_SEEDS, { holes: false }], ['water', 'bowl', 2]] },
   { id: 'white', name: 'White set', color: 0xf0f0f0,
     note: 'Snow plains, white-capped waves, snowy mountains, snowy trees (the round ones double as smoke) and rocks.',
-    items: [['block', 'plane', 2], ['block', 'dune', 2, WAVE_SEEDS.white], ['block', 'mountain', 2],
+    items: [['block', 'plane', 2], ['block', 'waves', 2, WAVE_SEEDS.white], ['block', 'pointed-peak', 2],
       ...TREES,
       ['part', 'rock-large', 2], ['part', 'rock-small', 2]] },
   { id: 'red', name: 'Red set', color: 0xcf4436,
     note: 'Volcanic land, with autumn trees and red rocks.',
-    // hills, dune and lake with their own seeds, so they differ from the other sets'
-    items: [['block', 'volcano', 2], ['block', 'hill', 2, [11, 13]], ['block', 'dune', 1, [23]], ['block', 'lake', 1, [11]],
+    // rounded peaks, waves and bowl with their own seeds, so they differ from the other sets'
+    items: [['block', 'crater-peak', 2], ['block', 'rounded-peak', 2, [11, 13]], ['block', 'waves', 1, [23]], ['block', 'bowl', 1, [11]],
       ...TREES,
       ['part', 'rock-large', 2], ['part', 'rock-small', 2]] },
 ];

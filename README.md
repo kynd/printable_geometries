@@ -27,21 +27,21 @@ Live site: https://kynd.github.io/printable_shapes/
   (also available: round with a flat ceiling, or a 45° cone). Neighbours see a shared side the other way round, so pins meet sockets. Used by default on the print plate and the terrains (`js/pins.js`).
 
 - **Flat hexagon** (`demos/flat-hexagon/`, on the Base Shape page) — a flat regular hexagon, 25 mm sides × 5 mm by default, with the same ⌀2.4 mm alignment pins and sockets.
-- **Landscape Blocks → terrains** (`landscape-blocks/{plane,lake,dune,hill,volcano,mountain}/`, one shared demo `demos/terrain/?kind=…`) —
+- **Landscape Blocks → terrains** (`landscape-blocks/{plane,bowl,waves,rounded-peak,crater-peak,pointed-peak}/`, one shared demo `demos/terrain/?kind=plane|lake|dune|hill|volcano|mountain` — the code keeps the original names) —
   terrain tiles on both pentagons that keep the sloped Base Shape's edges exactly (same heights, zero slope across every edge),
   so any terrain tile joins any other. The terrain is added inside, faded in from the edges, and shaped with seeded noise
   (`New shape` draws new noise). All can be hollow underneath, as on the print plate.
   - **Plane** — the base surface with three ⌀2.8 mm × 4 mm sockets spread 16 mm apart and 8 mm from the edge, so parts up to ⌀15 mm never touch.
-  - **Basin / Lake** — a smooth bowl with a softly uneven shore, plus a separate water insert: flat on top at the water level, the basin's
+  - **Bowl** (lake) — a smooth bowl with a softly uneven shore, plus a separate water insert: flat on top at the water level, the basin's
     shape underneath (0.3 mm clearance), downloaded upside down to print flat side down.
-  - **Dune / Ocean** — a few long, smooth skewed waves that read as dunes or sea.
-  - **Hill** — a rounded rise with one socket on top.
-  - **Volcano** — a cone (between the hill and the mountain in height) with low-frequency gullies, a crater, and a socket in it for a smoke part
+  - **Waves** (dune) — a few long, smooth skewed waves that read as dunes or sea.
+  - **Rounded Peak** (hill) — a rounded rise with one socket on top.
+  - **Crater Peak** (volcano) — a cone (between the rounded and pointed peaks in height) with low-frequency gullies, a crater, and a socket in it for a smoke part
     (tall or short, the same shapes as the round trees, shown glowing; `demos/terrain-parts/?set=smoke`).
-  - **High Mountain** — a big low-poly peak: pyramids of flat faces meeting in sharp ridges, ridged noise on the lower slopes, and a curved foot at the edges.
+  - **Pointed Peak** (mountain) — a big low-poly peak: pyramids of flat faces meeting in sharp ridges, ridged noise on the lower slopes, and a curved foot at the edges.
 - **Print Sets** (`landscape-blocks/print-sets/`, demo `demos/print-set/?set=green|green-2|yellow|blue|white|red`) — one plate per filament colour for the 256 × 256 mm P2S bed: green (planes, hills, basins, round and conic trees, grass), green 2 (planes, hills, volcanoes, trees, grass), yellow (planes, hills, dunes, round and conic trees, grass), blue (waves, plain bases and the basins' water inserts), white (planes, waves, mountains, snowy round and conic trees that double as smoke, rocks), red (volcanoes, hills, a dune, a lake, round and conic trees, rocks). Laid out in `js/print-sets.js`.
   - `?example` shows the sockets planted with parts, or the lake filled with water.
-- **Options** (`landscape-blocks/options/`, demo `demos/terrain-parts/`) — the parts that plug into the sockets, and examples of them on a plane, a hill and a volcano: round trees (a big round head on a stem, lumpier towards the bottom), pines (tall and short), grass and rocks
+- **Options** (`landscape-blocks/options/`, demo `demos/terrain-parts/`) — the parts that plug into the sockets, and examples of them on a plane, a rounded peak and a crater peak: round trees (a big round head on a stem, lumpier towards the bottom), pines (tall and short), grass and rocks
   (small and large) on ⌀2.4 mm × 3.5 mm pegs for the ⌀2.8 mm sockets (the same sizes as the alignment pins and their sockets), printed peg-down; optionally limited to 45° overhangs.
 
 OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
@@ -50,7 +50,7 @@ OBJ files are in millimetres, +Z up; every mesh is closed and manifold.
 
 ```
 index.html                 home page
-landscape-blocks/<name>/    Landscape Blocks pages (base-shape, plane, lake, dune, hill, volcano, mountain, options, print-sets)
+landscape-blocks/<name>/    Landscape Blocks pages (base-shape, plane, bowl, waves, rounded-peak, crater-peak, pointed-peak, options, print-sets)
 demos/<name>/              self-contained demo (index.html + main.js), embedded via iframe
 js/polyhedra.js            vertex sets, convex-hull faces, orientation for printing
 js/printable.js            hole carving, plate layout, OBJ export

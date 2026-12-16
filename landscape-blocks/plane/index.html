@@ -13,9 +13,8 @@
   <div class="shell" id="app-shell">
   <main class="main-wrap"><div class="main-inner">
     <h1>Plane</h1>
-
     <div class="monologue">
-      <p>Flat ground with three sockets for trees, grass and rocks.</p>
+      <p>Flat ground with sockets for trees, grass and rocks.</p>
     </div>
 
     <section class="demo-section" id="plane">
@@ -27,28 +26,15 @@
         <iframe src="../../demos/terrain/index.html?kind=plane&amp;embedded" title="Plane Demo" scrolling="no"></iframe>
       </div>
       <div class="prose">
-        <p>
-          The Base Shape's sloped top, unchanged, with three sockets of <strong>2.8&nbsp;mm diameter</strong> (the same as the alignment-pin sockets) and
-          <strong>4&nbsp;mm depth</strong>, spread as far apart as the block allows: at least 16&nbsp;mm from each other
-          and 8&nbsp;mm from the edge, so parts up to 15&nbsp;mm wide (every part here is) never touch each other or
-          the parts on the next block. <em>Holes</em> turns the sockets off. When the block is hollow, each socket
-          stands in a solid column flared at 45°, so its floor never sits over the cavity.
-        </p>
-        <div class="page-note">
-          <p>
-            Every terrain keeps the Base Shape's edges exactly: the same heights along each edge and a flat slope
-            across it. The terrain is added inside, faded in from the edges, so any terrain tile sits next to any other
-            and the ground carries on smoothly. The block downloads as an OBJ
-            (millimetres, +Z up), with the Base Shape's alignment pins on its sides (<em>Alignment pins</em> turns them off). <em>New shape</em> draws new noise. <em>Hollow underside</em> carves the same
-            support-free cavity as the print plate.
-          </p>
-        </div>
+        <ul class="specs">
+          <li>The Base Shape’s sloped top.</li>
+          <li>Three sockets: ⌀2.8 mm × 4 mm.</li>
+          <li>Sockets ≥ 16 mm apart and ≥ 8 mm from the edge: parts up to ⌀15 mm never touch, also across blocks.</li>
+          <li>Hollow: each socket stands in a solid 45° column.</li>
+          <li>Edges match the Base Shape exactly, so any terrain tiles next to any other.</li>
+        </ul>
       </div>
     </section>
-
-    <div class="monologue">
-      <p>With parts planted.</p>
-    </div>
 
     <section class="demo-section" id="with-parts">
       <div class="demo-header">
@@ -58,16 +44,7 @@
       <div class="demo-embed">
         <iframe src="../../demos/terrain/index.html?kind=plane&amp;example&amp;embedded" title="Plane With Parts Demo" scrolling="no"></iframe>
       </div>
-      <div class="prose">
-        <p>
-          The same block with parts in the sockets: a tall pine, a short round tree and a small rock. <em>Show parts</em> hides them.
-        </p>
-      </div>
     </section>
-
-    <div class="monologue">
-      <p>The parts themselves.</p>
-    </div>
 
     <section class="demo-section" id="parts">
       <div class="demo-header">
@@ -78,27 +55,16 @@
         <iframe src="../../demos/terrain-parts/index.html?embedded" title="Terrain Parts Demo" scrolling="no"></iframe>
       </div>
       <div class="prose">
-        <p>
-          Round trees (tall and short), pines (tall and short), grass and rocks (small and large). Each stands on a
-          peg of <strong>2.4&nbsp;mm</strong> diameter (the same as the alignment pins) and <strong>3.5&nbsp;mm</strong> length: 0.2&nbsp;mm narrower than
-          the socket all round, and short enough to stop above its floor, so the part rests on the ground.
-          Round trees have a big round head that grows smoothly out of a stem a little wider than the peg, breaking up into large soft lumps towards the bottom;
-          pines are plain cones, two stacked for the tall one and a single cone for the short one; grass is three thick, curved blades of different lengths, leaning out in different
-          directions; rocks are coarse, jittered and flat-shaded so they look faceted.
-        </p>
-        <p>
-          Parts print standing, peg on the bed. With <em>Support-free undersides</em> on, no overhang is steeper than
-          45°: canopies taper into a teardrop, each pine cone has a 45° underside, and rocks sit on a short cone.
-          Turn it off for rounder shapes that need supports. <em>Download all</em> lays the seven parts in a row,
-          4&nbsp;mm apart, in one OBJ. Click a part to select it.
-        </p>
-        <div class="page-note">
-          <p>
-            The pegs are ⌀2.4&nbsp;mm, the same as the alignment pins; use a brim for the tall parts. The grass blades are separate solids that overlap
-            the mound; slicers merge them. If a peg is too tight or loose on your printer, scale the part by a percent
-            or two in the slicer.
-          </p>
-        </div>
+        <ul class="specs">
+          <li>Peg: ⌀2.4 mm × 3.5 mm (0.2 mm clearance, stops above the socket floor).</li>
+          <li>Round trees: round head on a stem, lumpy lower half. Tall 23 mm, short 12.5 mm (above ground).</li>
+          <li>Pines: one or two plain cones.</li>
+          <li>Grass: three curved blades, ⌀3 mm at the root.</li>
+          <li>Rocks: faceted.</li>
+          <li>All ≤ ⌀15 mm.</li>
+          <li>Print peg-down. Support-free: no overhang over 45°.</li>
+          <li>Use a brim.</li>
+        </ul>
       </div>
     </section>
 

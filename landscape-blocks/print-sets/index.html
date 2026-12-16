@@ -13,19 +13,17 @@
   <div class="shell" id="app-shell">
   <main class="main-wrap"><div class="main-inner">
     <h1>Print Sets</h1>
-
     <div class="monologue">
-      <p>Everything of one colour on one plate: five plates make a small landscape.</p>
+      <p>One plate per filament colour. Five plates make a small landscape.</p>
     </div>
 
     <div class="prose">
-      <p>
-        Each set is one plate for the 256&nbsp;×&nbsp;256&nbsp;mm bed of the Bambu Lab P2S, printed in one filament.
-        <em>Download plate OBJ</em> saves the whole plate as a single file, already laid out: the blocks interlocked as
-        on the Base Shape's print plate, the parts and water inserts in rows beside them, at least 2&nbsp;mm apart. Each piece
-        is a separate object in the file. Blocks are hollow underneath with alignment pins; parts stand on their pegs; nothing
-        needs supports. Use a brim for the parts, as the pegs are small.
-      </p>
+        <ul class="specs">
+          <li>Bed: 256 × 256 mm (Bambu Lab P2S).</li>
+          <li>Pieces ≥ 2 mm apart; one object each in the OBJ.</li>
+          <li>No supports. Use a brim for the parts.</li>
+          <li>Repeated blocks have different shapes.</li>
+        </ul>
     </div>
 
     <section class="demo-section" id="green">
@@ -37,7 +35,10 @@
         <iframe src="../../demos/print-set/index.html?set=green&amp;embedded" title="Green set Demo" scrolling="no" loading="lazy"></iframe>
       </div>
       <div class="prose">
-        <p>Two planes, two hills and two basins, with four trees (a tall and a short round tree, a tall and a short pine) and two tufts of grass: the green land.</p>
+        <ul class="specs">
+          <li>Plane ×2, hill ×2, basin ×2.</li>
+          <li>Round tree tall/short, pine tall/short, grass ×2.</li>
+        </ul>
       </div>
     </section>
 
@@ -50,7 +51,10 @@
         <iframe src="../../demos/print-set/index.html?set=yellow&amp;embedded" title="Yellow set Demo" scrolling="no" loading="lazy"></iframe>
       </div>
       <div class="prose">
-        <p>Two planes, two hills and two dunes, with four trees (a tall and a short round tree, a tall and a short pine) and two tufts of grass: dry land and sand.</p>
+        <ul class="specs">
+          <li>Plane ×2, hill ×2, dune ×2.</li>
+          <li>Round tree tall/short, pine tall/short, grass ×2.</li>
+        </ul>
       </div>
     </section>
 
@@ -63,7 +67,10 @@
         <iframe src="../../demos/print-set/index.html?set=blue&amp;embedded" title="Blue set Demo" scrolling="no" loading="lazy"></iframe>
       </div>
       <div class="prose">
-        <p>Four wave blocks (the dune terrain, with their own shapes), two plain bases (the Base Shape with no sockets) for calm sea, and the two water inserts for the green set’s basins. Each insert is drawn from the same seed as its basin, so the first insert fits the first basin and the second the second. They print upside down, the flat water surface on the bed.</p>
+        <ul class="specs">
+          <li>Wave ×4, plain base ×2.</li>
+          <li>Water ×2 for the green set’s basins (insert 1 fits basin 1, 2 fits 2), printed upside down.</li>
+        </ul>
       </div>
     </section>
 
@@ -76,7 +83,11 @@
         <iframe src="../../demos/print-set/index.html?set=white&amp;embedded" title="White set Demo" scrolling="no" loading="lazy"></iframe>
       </div>
       <div class="prose">
-        <p>Two planes for snow fields, two wave blocks for white-capped sea (different shapes from the blue set’s), two high mountains for snowy peaks, four snowy trees (a tall and a short round tree, a tall and a short pine; the round ones double as white smoke for the volcano), and two large and two small rocks.</p>
+        <ul class="specs">
+          <li>Plane ×2, wave ×2, high mountain ×2.</li>
+          <li>Round tree tall/short (also usable as smoke), pine tall/short.</li>
+          <li>Rock large ×2, small ×2.</li>
+        </ul>
       </div>
     </section>
 
@@ -89,18 +100,18 @@
         <iframe src="../../demos/print-set/index.html?set=red&amp;embedded" title="Red set Demo" scrolling="no" loading="lazy"></iframe>
       </div>
       <div class="prose">
-        <p>Two volcanoes, with four autumn trees (a tall and a short round tree, a tall and a short pine) and two large and two small rocks.</p>
+        <ul class="specs">
+          <li>Volcano ×2.</li>
+          <li>Round tree tall/short, pine tall/short.</li>
+          <li>Rock large ×2, small ×2.</li>
+        </ul>
       </div>
     </section>
 
     <div class="prose">
-      <div class="page-note">
-        <p>
-          The blocks keep the shapes the terrain pages show first (and the next ones after <em>New shape</em>), so
-          repeated blocks differ. If your slicer asks whether to load the file as one object with several parts, choose
-          separate objects.
-        </p>
-      </div>
+        <ul class="specs">
+          <li>Slicer asks “one object with several parts?”: choose separate objects.</li>
+        </ul>
     </div>
   </div></main>
   </div>

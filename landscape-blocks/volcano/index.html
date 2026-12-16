@@ -13,9 +13,8 @@
   <div class="shell" id="app-shell">
   <main class="main-wrap"><div class="main-inner">
     <h1>Volcano</h1>
-
     <div class="monologue">
-      <p>A cone with a crater, and a socket in the crater for its smoke.</p>
+      <p>A cone with a crater and a socket for smoke.</p>
     </div>
 
     <section class="demo-section" id="volcano">
@@ -27,29 +26,15 @@
         <iframe src="../../demos/terrain/index.html?kind=volcano&amp;embedded" title="Volcano Demo" scrolling="no"></iframe>
       </div>
       <div class="prose">
-        <p>
-          A cone with slightly concave flanks, between the hill and the mountain in height. It starts with a gentle
-          foot at the tile's edges and steepens to a crater of
-          <em>Crater</em> radius, a shallow bowl inside the rim. Low-frequency noise runs gullies down the flanks
-          (<em>Wrinkles</em>); they fade out towards the rim so the crater stays clean. A ⌀2.8&nbsp;mm socket,
-          4&nbsp;mm deep, sits in the middle of the crater for a smoke part. <em>Holes</em> turns it off.
-        </p>
-        <div class="page-note">
-          <p>
-            Every terrain keeps the Base Shape's edges exactly: the same heights along each edge and a flat slope
-            across it. The terrain is added inside, faded in from the edges, so any terrain tile sits next to any other
-            and the ground carries on smoothly. The block downloads as an OBJ
-            (millimetres, +Z up), with the Base Shape's alignment pins on its sides (<em>Alignment pins</em> turns them off). <em>New shape</em> draws new noise. <em>Hollow underside</em> carves the same
-            support-free cavity as the print plate.
-          </p>
-        </div>
-
+        <ul class="specs">
+          <li>Height between the hill and the mountain.</li>
+          <li>Gentle foot at the edges, shallow crater at the top.</li>
+          <li>Gullies from low-frequency noise, fading out at the rim.</li>
+          <li>Socket in the crater: ⌀2.8 mm × 4 mm.</li>
+          <li>Edges match the Base Shape exactly, so any terrain tiles next to any other.</li>
+        </ul>
       </div>
     </section>
-
-    <div class="monologue">
-      <p>With tall smoke rising out of it.</p>
-    </div>
 
     <section class="demo-section" id="with-tall-smoke">
       <div class="demo-header">
@@ -60,16 +45,11 @@
         <iframe src="../../demos/terrain/index.html?kind=volcano&amp;example&amp;embedded" title="With Tall Smoke Demo" scrolling="no"></iframe>
       </div>
       <div class="prose">
-        <p>
-          The volcano with the tall smoke in its crater, shown glowing: print it in a glow-in-the-dark, orange or
-          translucent filament, or light it from below.
-        </p>
+        <ul class="specs">
+          <li>Try glow-in-the-dark, orange or translucent filament.</li>
+        </ul>
       </div>
     </section>
-
-    <div class="monologue">
-      <p>Or a shorter, rounder puff.</p>
-    </div>
 
     <section class="demo-section" id="with-short-smoke">
       <div class="demo-header">
@@ -79,16 +59,7 @@
       <div class="demo-embed">
         <iframe src="../../demos/terrain/index.html?kind=volcano&amp;example&amp;part=smoke-short&amp;embedded" title="With Short Smoke Demo" scrolling="no"></iframe>
       </div>
-      <div class="prose">
-        <p>
-          The same volcano with the short smoke: a rounder, lower puff.
-        </p>
-      </div>
     </section>
-
-    <div class="monologue">
-      <p>The two smoke parts.</p>
-    </div>
 
     <section class="demo-section" id="smoke">
       <div class="demo-header">
@@ -99,13 +70,11 @@
         <iframe src="../../demos/terrain-parts/index.html?set=smoke&amp;embedded" title="Smoke Demo" scrolling="no"></iframe>
       </div>
       <div class="prose">
-        <p>
-          The smoke has the same shapes as the round trees: <strong>tall</strong> (about 26&nbsp;mm) and
-          <strong>short</strong> (about 13&nbsp;mm tall and 14&nbsp;mm wide, a flat, mushroom-like cloud), each a big round head that grows smoothly out of its stem, breaking up into large soft lumps towards the bottom.
-          Printed in a grey, orange, translucent or glow-in-the-dark filament, they read as smoke instead of trees.
-          They stand on the same ⌀2.4&nbsp;mm peg, print standing, peg on the bed, and need no supports: the
-          underside tapers into the stem at 45°. Use a brim, as the pegs are small.
-        </p>
+        <ul class="specs">
+          <li>Same shapes as the round trees: tall 23 mm, short 12.5 mm × ⌀14 mm (above ground).</li>
+          <li>Same ⌀2.4 mm peg.</li>
+          <li>Print peg-down, no supports. Use a brim.</li>
+        </ul>
       </div>
     </section>
   </div></main>

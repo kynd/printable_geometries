@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 20
       - run: node tools/check.mjs
+      # cache-busting: ?v=<commit> on every .js/.css reference, so a deploy never mixes new and cached files
+      - run: node tools/stamp.mjs "${GITHUB_SHA:0:7}"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

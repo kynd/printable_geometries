@@ -14,9 +14,8 @@
   <div class="shell" id="app-shell">
   <main class="main-wrap"><div class="main-inner">
     <h1>Printable geometries</h1>
-
     <div class="monologue">
-      <p>Shapes to hold in the hand. Each one is generated in the browser and can be downloaded as an OBJ, ready for the slicer.</p>
+      <p>Shapes to hold in the hand, generated in the browser. OBJ downloads in millimetres, +Z up.</p>
     </div>
 
     <section class="demo-section" id="platonic-archimedean">
@@ -28,24 +27,15 @@
         <iframe src="demos/platonic-archimedean/index.html?embedded" title="Platonic and Archimedean Solids" scrolling="no"></iframe>
       </div>
       <div class="prose">
-        <p>
-          The five Platonic solids and the thirteen Archimedean (semi-regular) solids, laid out on a single
-          build plate. Every solid is scaled to fit inside a sphere of <strong>25&nbsp;mm diameter</strong>,
-          and every face has a <strong>2&nbsp;mm diameter, 2&nbsp;mm deep hole</strong> at its centre.
-          Each solid rests on its largest face at <code>z&nbsp;=&nbsp;0</code>, so the whole plate prints in one go.
-        </p>
-        <p>
-          Pick a solid from the menu (or click it) and press <em>Download OBJ</em> for that one alone,
-          or keep <em>Plate</em> selected to get all eighteen, already arranged on a
-          6&nbsp;×&nbsp;3 grid at 30&nbsp;mm pitch (175&nbsp;×&nbsp;85&nbsp;mm).
-        </p>
-        <div class="page-note">
-          <p>
-            OBJ units are <strong>millimetres</strong> with <strong>+Z up</strong>. Each mesh is closed and manifold.
-            The two chiral snubs (snub cube, snub dodecahedron) are generated in one handedness.
-            The thinnest wall is on the truncated dodecahedron, where the hole sits 0.2&nbsp;mm from the edge of each small triangle.
-          </p>
-        </div>
+        <ul class="specs">
+          <li>The 5 Platonic and 13 Archimedean solids.</li>
+          <li>Each fits a ⌀25 mm sphere.</li>
+          <li>A ⌀2 mm × 2 mm hole at the centre of every face.</li>
+          <li>Each rests on its largest face.</li>
+          <li>Plate: 6 × 3 grid, 30 mm pitch, 175 × 85 mm.</li>
+          <li>Snubs in one handedness only.</li>
+          <li>Thinnest wall: 0.2 mm, truncated dodecahedron.</li>
+        </ul>
       </div>
     </section>
 

@@ -136,3 +136,5 @@ h1 { font-size: 3rem; font-weight: 300; letter-spacing: -0.03em; margin-bottom: 
   h1 { font-size: 2rem; }
   .prose { max-width: 100%; }
 }
+.prose ul.specs { line-height: 1.6; }
+.prose ul.specs li { margin-bottom: 0.2rem; }

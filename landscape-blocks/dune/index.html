@@ -13,9 +13,8 @@
   <div class="shell" id="app-shell">
   <main class="main-wrap"><div class="main-inner">
     <h1>Dune / Ocean</h1>
-
     <div class="monologue">
-      <p>Long waves across the tile: sand dunes or a rolling sea, depending on the colour.</p>
+      <p>Long waves: sand dunes or sea, depending on the colour.</p>
     </div>
 
     <section class="demo-section" id="dune">
@@ -27,22 +26,12 @@
         <iframe src="../../demos/terrain/index.html?kind=dune&amp;embedded" title="Dune Demo" scrolling="no"></iframe>
       </div>
       <div class="prose">
-        <p>
-          A few long, smooth waves run across the tile in one <em>Direction</em> (about two and a half at the default
-          16&nbsp;mm <em>Wavelength</em>). Each crest is a skewed sine, gentle on one side and
-          steeper on the other (<em>Skew</em>), like the windward and slip faces of a dune or a wave about to break.
-          Very low-frequency noise gently bends the crests (<em>Warp</em>), varies their height, and adds a slow <em>Swell</em>
-          underneath, so no two crests are the same.
-        </p>
-        <div class="page-note">
-          <p>
-            Every terrain keeps the Base Shape's edges exactly: the same heights along each edge and a flat slope
-            across it. The terrain is added inside, faded in from the edges, so any terrain tile sits next to any other
-            and the ground carries on smoothly. The block downloads as an OBJ
-            (millimetres, +Z up), with the Base Shape's alignment pins on its sides (<em>Alignment pins</em> turns them off). <em>New shape</em> draws new noise. <em>Hollow underside</em> carves the same
-            support-free cavity as the print plate.
-          </p>
-        </div>
+        <ul class="specs">
+          <li>Wavelength 16 mm by default (about 2.5 waves per tile).</li>
+          <li>Skewed crests: gentle on one side, steep on the other.</li>
+          <li>Low-frequency noise bends the crests and varies their height.</li>
+          <li>Edges match the Base Shape exactly, so any terrain tiles next to any other.</li>
+        </ul>
       </div>
     </section>
 

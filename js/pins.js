@@ -136,10 +136,10 @@ function pushFacing(triangles, positions, tris, want) {
 // Returns { cavity, smoothTriangles } (triangles before smoothTriangles are
 // curved surfaces: top, cavity ceiling, pins and sockets).
 export function closeWithPins(pent, o, height, positions, triangles, topIndex, N, M, pins = PIN_DEFAULTS) {
-  const P = pent.points;
-  const B = 5 * N;
+  const P = pent.points, nP = P.length;
+  const B = nP * N;
   const sides = P.map((a, e) => {
-    const b = P[(e + 1) % 5], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const b = P[(e + 1) % nP], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
     const nOut = [t[1], -t[0]];                                // outward for a CCW outline
     return { a, b, L, t, nOut, feats: sideFeatures(L, pins) };
@@ -205,8 +205,8 @@ export function closeWithPins(pent, o, height, positions, triangles, topIndex, N
     const innerStart = [];
     const innerFn = (I) => {
       const pts = [];
-      for (let e = 0; e < 5; e++) {
-        const a = I[e], b = I[(e + 1) % 5], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let e = 0; e < nP; e++) {
+        const a = I[e], b = I[(e + 1) % nP], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const n = Math.max(N, Math.ceil(len / 0.5));
         innerStart.push(pts.length);
         for (let k = 0; k < n; k++) {
@@ -234,9 +234,9 @@ export function closeWithPins(pent, o, height, positions, triangles, topIndex, N
     pushFacing(triangles, positions, earClip(ids.map(i => positions[i])).map(t => t.map(k => ids[k])), [0, 0, -1]);
   } else {
     const { in0, innerCount, innerStart } = cavity;
-    for (let e = 0; e < 5; e++) {
-      const ids = [...outline[e], corner0 + (e + 1) % 5];
-      const k0 = innerStart[e], k1 = e < 4 ? innerStart[e + 1] : innerCount;
+    for (let e = 0; e < nP; e++) {
+      const ids = [...outline[e], corner0 + (e + 1) % nP];
+      const k0 = innerStart[e], k1 = e < nP - 1 ? innerStart[e + 1] : innerCount;
       ids.push(in0 + (k1 % innerCount));
       for (let k = k1 - 1; k >= k0; k--) ids.push(in0 + k);
       pushFacing(triangles, positions, earClip(ids.map(i => positions[i])).map(t => t.map(k => ids[k])), [0, 0, -1]);
@@ -254,8 +254,8 @@ export function closeWithPins(pent, o, height, positions, triangles, topIndex, N
     for (let j = 2; j < pn.rings.length; j++) ids.push(pn.grid[j][S]);        // over the pin's dome
     ids.push(pn.apexIdx);
     for (let j = pn.rings.length - 1; j >= 0; j--) ids.push(pn.grid[j][0]);   // down the pin's far edge
-    ids.push(corner0 + (e + 1) % 5);
-    ids.push(topIndex(((e + 1) % 5) * N));
+    ids.push(corner0 + (e + 1) % nP);
+    ids.push(topIndex(((e + 1) % nP) * N));
     for (let s = N - 1; s >= 0; s--) ids.push(topIndex(e * N + s));
     const uz = ids.map(i => {
       const p = positions[i];

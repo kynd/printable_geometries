@@ -270,14 +270,14 @@ console.log('Holes vs pin sockets: checked');
     console.log(`Print set ${s.id}: ${r.items.length} pieces, ${r.size.map(v => v.toFixed(0)).join(' × ')} mm, closest pieces ${near === Infinity ? '> 4' : near.toFixed(1)} mm, ${ok ? 'ok' : 'FAIL'}`);
   }
 }
-// Flat pentagon: closed, every combination
+// Flat hexagon: closed, every combination
 {
-  const { buildFlat } = await import('../js/landscape.js');
+  const { buildFlatHexagon } = await import('../js/landscape.js');
   for (const o of [{}, { hollow: true }, { pins: false }, { edge: 15, thickness: 4 }]) {
-    const m = buildFlat(o), st = meshStats(m);
+    const m = buildFlatHexagon(o), st = meshStats(m);
     const ok = st.badEdges === 0 && st.volume > 0;
     if (!ok) fail = true;
-    console.log(`Flat pentagon ${m.id}: ${(st.volume / 1000).toFixed(2)} cm³, ${ok ? 'ok' : 'FAIL'}`);
+    console.log(`Flat hexagon ${m.id}: ${(st.volume / 1000).toFixed(2)} cm³, ${ok ? 'ok' : 'FAIL'}`);
   }
 }
 if (fail) { console.error('Some solids failed checks'); process.exit(1); }

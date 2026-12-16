@@ -141,9 +141,9 @@ export const edgeHeight = (t, o) => o.edgeRise * ease(1 - Math.abs(2 * t - 1), o
 const SOFTMIN_K = 4, BLEND_Q = 4;
 export function slopeField(pent, opts = {}) {
   const o = { ...SLOPE_DEFAULTS, ...opts };
-  const P = pent.points;
+  const P = pent.points, nP = P.length;
   const E = P.map((a, i) => {
-    const b = P[(i + 1) % 5], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    const b = P[(i + 1) % nP], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
     return { a, ux: dx / L, uy: dy / L, L };   // inward normal is (−uy, ux) for a CCW outline
   });
   const dist = (x, y) => E.map(e => Math.max(1e-9, (x - e.a[0]) * -e.uy + (y - e.a[1]) * e.ux));
@@ -173,13 +173,13 @@ export function slopeField(pent, opts = {}) {
 // Closed solid: flat bottom on z = 0, vertical sides, curved top.
 export function buildSloped(pent, opts = {}) {
   const o = { ...SLOPE_DEFAULTS, ...opts };
-  const P = pent.points, N = o.edgeSteps, M = o.rings;
-  const C = P.reduce((s, p) => [s[0] + p[0] / 5, s[1] + p[1] / 5], [0, 0]);
+  const P = pent.points, nP = P.length, N = o.edgeSteps, M = o.rings;
+  const C = P.reduce((s, p) => [s[0] + p[0] / nP, s[1] + p[1] / nP], [0, 0]);
 
   // Boundary samples (corners shared) with their edge heights
   const bnd = [];
-  for (let e = 0; e < 5; e++) {
-    const a = P[e], b = P[(e + 1) % 5];
+  for (let e = 0; e < nP; e++) {
+    const a = P[e], b = P[(e + 1) % nP];
     for (let s = 0; s < N; s++) {
       const t = s / N;
       bnd.push({ p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], h: edgeHeight(t, o) });
@@ -240,20 +240,20 @@ export function buildSloped(pent, opts = {}) {
 // `custom.inner(I)` may supply the inner outline (z = 0) from the inset corners I;
 // with `custom.ring === false` the bottom ring is left to the caller.
 export function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M, custom = {}) {
-  const P = pent.points;
+  const P = pent.points, nP = P.length;
   const lines = P.map((a, i) => {
-    const b = P[(i + 1) % 5], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    const b = P[(i + 1) % nP], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
     const nx = -dy / L, ny = dx / L;                          // inward normal
     return { px: a[0] + nx * o.wall, py: a[1] + ny * o.wall, dx: dx / L, dy: dy / L, nx, ny };
   });
   // Inner outline: intersections of consecutive offset edges
   const I = P.map((_, i) => {
-    const l1 = lines[(i + 4) % 5], l2 = lines[i];
+    const l1 = lines[(i + nP - 1) % nP], l2 = lines[i];
     const det = l1.dx * -l2.dy - l1.dy * -l2.dx;
     const t = ((l2.px - l1.px) * -l2.dy - (l2.py - l1.py) * -l2.dx) / det;
     return [l1.px + l1.dx * t, l1.py + l1.dy * t];
   });
-  const Ci = I.reduce((s, p) => [s[0] + p[0] / 5, s[1] + p[1] / 5], [0, 0]);
+  const Ci = I.reduce((s, p) => [s[0] + p[0] / nP, s[1] + p[1] / nP], [0, 0]);
   const dIn = (x, y) => Math.min(...lines.map(l => (x - l.px) * l.nx + (y - l.py) * l.ny));
   const capPts = [], openPts = [];
   const ceil = (x, y) => {
@@ -267,8 +267,8 @@ export function carveCavity(pent, o, height, positions, triangles, bot0, B, N, M
   };
   let inner = [];
   if (custom.inner) inner = custom.inner(I);
-  else for (let e = 0; e < 5; e++) {
-    const a = I[e], b = I[(e + 1) % 5];
+  else for (let e = 0; e < nP; e++) {
+    const a = I[e], b = I[(e + 1) % nP];
     for (let k = 0; k < N; k++) inner.push([a[0] + (b[0] - a[0]) * k / N, a[1] + (b[1] - a[1]) * k / N]);
   }
   const in0 = positions.length;
@@ -468,13 +468,18 @@ export function transformMesh(mesh, T, id) {
     positions: mesh.positions.map(([x, y, z]) => [T[0] * x - T[1] * y + T[2], T[1] * x + T[0] * y + T[3], z]) };
 }
 
-// A flat pentagon: the same equilateral Cairo pentagon at another size, with a
-// flat top and the same alignment pins and sockets as the landscape blocks.
-export const FLAT_DEFAULTS = { edge: 20, thickness: 6, pins: true, hollow: false };
-export function buildFlat(opts = {}) {
+// A flat regular hexagon with the same alignment pins and sockets as the
+// landscape blocks (any edge-to-edge tiling works with them: every side has its
+// pin right of the middle and its socket left, so neighbours always mesh).
+export const FLAT_DEFAULTS = { edge: 25, thickness: 6, pins: true, hollow: false };
+export function hexagon(edge = 25) {
+  // counter-clockwise, flat sides at top and bottom
+  return { points: [...Array(6)].map((_, k) => [edge * Math.cos(k * Math.PI / 3), edge * Math.sin(k * Math.PI / 3)]) };
+}
+export function buildFlatHexagon(opts = {}) {
   const o = { ...FLAT_DEFAULTS, ...opts };
-  const pent = cairoPentagon({ edge: o.edge });
-  const mesh = buildSloped(pent, { thickness: o.thickness, edgeRise: 0, centerRise: 0, pins: o.pins, hollow: o.hollow, pillar: 0 });
-  const id = `flat-pentagon-${o.edge}mm-${o.thickness}mm${o.pins ? '-pins' : ''}${o.hollow ? '-hollow' : ''}`;
-  return { ...mesh, id, name: 'Flat pentagon', pent };
+  const hex = hexagon(o.edge);
+  const mesh = buildSloped(hex, { thickness: o.thickness, edgeRise: 0, centerRise: 0, pins: o.pins, hollow: o.hollow, pillar: 3 });
+  const id = `flat-hexagon-${o.edge}mm-${o.thickness}mm${o.pins ? '-pins' : ''}${o.hollow ? '-hollow' : ''}`;
+  return { ...mesh, id, name: 'Flat hexagon', hex };
 }

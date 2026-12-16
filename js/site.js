@@ -8,7 +8,7 @@ const NAV = [
   { label: 'Base Shape', href: 'landscape-blocks/base-shape/', slug: 'landscape-blocks/base-shape',
     subLinks: [{ label: 'Pentagon base', href: '#pentagon-base' }, { label: 'Tiling', href: '#tiling' },
       { label: 'Sloped top', href: '#sloped-top' }, { label: 'Print plate', href: '#print-plate' },
-      { label: 'Alignment pins', href: '#alignment-pins' }, { label: 'Pins from above', href: '#pins-top-view' }, { label: 'Test pair', href: '#test-pair' }, { label: 'Flat pentagon', href: '#flat-pentagon' }] },
+      { label: 'Alignment pins', href: '#alignment-pins' }, { label: 'Pins from above', href: '#pins-top-view' }, { label: 'Test pair', href: '#test-pair' }, { label: 'Flat hexagon', href: '#flat-hexagon' }] },
   { label: 'Plane', href: 'landscape-blocks/plane/', slug: 'landscape-blocks/plane',
     subLinks: [{ label: 'Plane', href: '#plane' }, { label: 'With parts', href: '#with-parts' }, { label: 'Parts', href: '#parts' }] },
   { label: 'Basin / Lake', href: 'landscape-blocks/lake/', slug: 'landscape-blocks/lake',

@@ -88,6 +88,9 @@ h1 { font-size: 3rem; font-weight: 300; letter-spacing: -0.03em; margin-bottom: 
 }
 .monologue p { margin: 0; }
 .monologue p + p { margin-top: 0.9rem; }
+.monologue a { color: var(--fg-muted); text-decoration: underline; text-decoration-color: var(--fg-muted); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+.monologue a:hover { text-decoration-color: var(--fg); }
+.monologue strong { color: var(--fg); font-weight: 500; }
 
 /* Demo sections */
 .demo-section { width: 960px; max-width: calc(100% - 1.5rem); margin: 0 0 4rem 1.5rem; }
@@ -106,12 +109,26 @@ h1 { font-size: 3rem; font-weight: 300; letter-spacing: -0.03em; margin-bottom: 
 }
 .demo-embed iframe { width: 960px; height: 540px; border: none; display: block; transform-origin: top left; }
 
+/* Top-level blocks outside a demo section line up with the sections. */
+.main-inner > .prose { margin-left: 1.5rem; margin-bottom: 4rem; }
+
 /* Prose */
 .prose { max-width: 800px; margin-top: 2.5rem; font-size: 1rem; line-height: 1.75; }
 .prose p { margin-bottom: 1.1rem; }
 .prose ul { list-style: disc; padding-left: 1.4rem; margin-bottom: 1.1rem; }
 .prose ul li { margin-bottom: 0.4rem; }
 .prose strong { color: var(--fg); font-weight: 500; }
+.prose em { font-style: italic; }
+.prose ol { list-style: decimal; padding-left: 1.4rem; margin-bottom: 1.1rem; }
+.prose ol li { margin-bottom: 0.4rem; }
+.prose h2 { font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; margin-top: 2.5rem; margin-bottom: 0.8rem; }
+.prose h3 { font-size: 0.92rem; font-weight: 600; letter-spacing: -0.005em; margin-top: 2rem; margin-bottom: 0.6rem; color: var(--fg); }
+.prose a {
+  color: #6ebeff; text-decoration: underline;
+  text-decoration-color: rgba(110,190,255,0.40); text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
+}
+.prose a:hover { text-decoration-color: #6ebeff; }
 .prose code {
   font-family: var(--font-code); font-size: 0.88em;
   background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 3px;
@@ -123,6 +140,7 @@ h1 { font-size: 3rem; font-weight: 300; letter-spacing: -0.03em; margin-bottom: 
 }
 .page-note p:last-child { margin-bottom: 0; }
 .page-note strong { color: var(--fg); font-weight: 500; }
+.page-note a { color: var(--fg-muted); text-decoration: underline; }
 
 /* Footer */
 .page-footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
